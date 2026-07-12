@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>PERFORMANCE SCALE | Adidas Shoe Fitting</title>
+
+  <!-- MediaPipe Pose Detection for Virtual Try-On -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@700;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <!-- Theme Toggle -->
+  <div class="theme-toggle-container">
+    <span class="theme-toggle-label">Theme</span>
+    <div class="theme-toggle" id="themeToggle"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">
+    <span class="material-icons-round toast-icon">check_circle</span>
+    <div class="toast-content" id="toastMessage">Biometric profile saved successfully</div>
+  </div>
+
+  <!-- Unlock Confirmation Modal -->
+  <div class="modal-overlay" id="unlockModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-icon">🔓</div>
+        <h2 class="text-headline-2">Unlock Biometrics</h2>
+      </div>
+      <div class="modal-content">
+        Unlocking will allow changes to your height and weight measurements. This will update BMI calculations and may affect shoe recommendations.
+        <br><br>
+        <strong>Continue with unlocking?</strong>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn confirm" id="confirmUnlock">UNLOCK</button>
+        <button class="modal-btn cancel" id="cancelUnlock">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enhanced Virtual Try-On Feature - Modal -->
+  <div class="try-on-modal-overlay" id="tryOnModal">
+    <div class="try-on-modal">
+      <div class="try-on-header">
+        <div class="try-on-title">
+          <span class="material-icons-round">camera</span>
+          Advanced Virtual Shoe Try-On
+        </div>
+        <button class="try-on-close-btn" id="tryOnCloseBtn">
+          <span class="material-icons-round">close</span>
+        </button>
+      </div>
+      
+      <div class="try-on-shoe-info" id="tryOnShoeInfo">
+        <!-- Dynamically populated with shoe info -->
+      </div>
+      
+      <div class="try-on-content">
+        <div class="try-on-camera-container" id="tryOnCameraContainer">
+          <video class="try-on-video" id="tryOnVideo" autoplay playsinline></video>
+          <canvas class="try-on-canvas" id="tryOnCanvas"></canvas>
+          <div class="try-on-shoe-overlay-container" id="tryOnShoeOverlayContainer"></div>
+        </div>
+        
+        <div id="tryOnCameraError" class="try-on-error-banner" hidden>
+          <span class="material-icons-round">warning</span>
+          <span class="try-on-error-text"></span>
+        </div>
+
+        <p id="tryOnArStatus" class="try-on-ar-status">Point the camera at your foot and lower leg — the shoe appears in the preview</p>
+
+        <div class="try-on-instructions">
+          <span class="material-icons-round" style="font-size: 1.6rem; vertical-align: middle;">info</span>
+<strong>Drag the shoe onto your foot</strong> — it then locks on and follows your foot as it moves (works even for close-ups). Use <strong>Bigger/Smaller</strong> (or mouse wheel) to match size and <strong>Rotate</strong> to align direction. Showing your whole leg up to the knee also enables automatic pose tracking. <br><strong>Best results:</strong> steady, well-lit foot against a contrasting background; drag once to place, then move your foot slowly.
+        </div>
+        
+        <div class="try-on-controls">
+          <button type="button" class="try-on-control-btn" id="tryOnCameraToggle">
+            <span class="material-icons-round">videocam_off</span>
+            Turn Camera Off
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnMirrorToggle">
+            <span class="material-icons-round">flip</span>
+            Mirror View
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnPoseToggle">
+            <span class="material-icons-round">accessibility</span>
+            Show Pose
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnFootToggle">
+            <span class="material-icons-round">swap_horiz</span>
+            Right Foot
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnSizeDown">
+            <span class="material-icons-round">remove</span>
+            Smaller
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnSizeUp">
+            <span class="material-icons-round">add</span>
+            Bigger
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnRotateLeft">
+            <span class="material-icons-round">rotate_left</span>
+            Rotate ↺
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnRotateRight">
+            <span class="material-icons-round">rotate_right</span>
+            Rotate ↻
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <div class="hero-background"></div>
+      <div class="hero-content">
+        <div class="logo-container">
+          <h1 class="logo">
+            PERFORMANCE<span class="logo-accent">SCALE</span>
+          </h1>
+        </div>
+        <p class="tagline">
+          Professional Sports Science Shoe Fitting System<br>
+          <span class="text-tertiary">Adidas brand • Set biometrics on the measure page</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Saved Profile Display -->
+    <div class="saved-profile-display" id="savedProfileDisplay">
+      <div class="saved-profile-header">
+        <span class="material-icons-round">save</span>
+        <h3 class="text-headline-2">Saved Biometric Profile</h3>
+      </div>
+      
+      <div class="saved-profile-grid" id="savedProfileGrid">
+        <!-- Content will be dynamically populated -->
+      </div>
+      
+      <div class="saved-profile-timestamp" id="savedProfileTimestamp">
+        <span class="material-icons-round">schedule</span>
+        <span id="savedTimestampText">Loading...</span>
+      </div>
+    </div>
+
+    <!-- Biometrics Summary (measure on separate page) -->
+    <section class="section biometrics-section">
+      <div class="biometrics-header">
+        <div>
+          <h2 class="text-headline-1">Your Biometrics</h2>
+          <p class="text-body-large text-tertiary" style="margin-top: var(--spacing-xs);">
+            Height from camera • Weight entered manually
+          </p>
+        </div>
+        <a href="/biometrics" class="bio-setup-btn" id="measureBiometricsBtn">
+          <span class="material-icons-round">straighten</span>
+          Measure / Update
+        </a>
+      </div>
+
+      <div class="biometrics-summary-grid" id="biometricsSummaryGrid">
+        <div class="biometric-card summary-card" id="heightCard">
+          <div class="biometric-label">
+            <span class="material-icons-round">height</span>
+            HEIGHT
+          </div>
+          <div class="biometric-value" id="height">
+            <span id="heightValue">—</span><span class="unit">cm</span>
+          </div>
+        </div>
+
+        <div class="biometric-card summary-card" id="weightCard">
+          <div class="biometric-label">
+            <span class="material-icons-round">monitor_weight</span>
+            WEIGHT
+          </div>
+          <div class="biometric-value" id="weight">
+            <span id="weightValue">—</span><span class="unit">kg</span>
+          </div>
+        </div>
+
+        <div class="biometric-card summary-card bmi-card">
+          <div class="biometric-label">
+            <span class="material-icons-round">calculate</span>
+            BMI
+          </div>
+          <div class="biometric-value accent" id="bmi">—</div>
+          <div class="biometric-category" id="category">NO DATA</div>
+        </div>
+      </div>
+
+      <p class="bio-setup-hint" id="bioSetupHint">
+        <span class="material-icons-round">info</span>
+        No biometric profile yet. Click <strong>Measure / Update</strong> to set up height and weight.
+      </p>
+
+      <div class="biometric-controls compact-controls">
+        <div class="control-group">
+          <span class="lock-toggle-label">Lock Profile</span>
+          <div class="lock-toggle" id="lockToggle"></div>
+        </div>
+        <div class="lock-status" id="lockStatus" style="display: none;">
+          <span class="material-icons-round">lock</span>
+          <span>Profile Locked</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sports Profile Section -->
+    <section class="section sports-profile-section">
+      <div class="section-header accent-left">
+        <h2 class="text-headline-1">Adidas Sports Profile</h2>
+        <p class="text-body-large text-tertiary">
+          Configure your profile for personalized Adidas shoe recommendations
+        </p>
+      </div>
+
+      <div class="profile-grid">
+        <!-- Sports Selection -->
+        <div class="profile-section">
+          <div class="section-title">
+            <span class="material-icons-round">sports</span>
+            <h3 class="text-headline-2">Sport & Personal Details</h3>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label" for="genderSelect">
+              <span class="material-icons-round">person</span>
+              GENDER
+            </label>
+            <select class="form-select" id="genderSelect">
+              <option value="">Select your gender</option>
+              <option value="male">👨 Male</option>
+              <option value="female">👩 Female</option>
+            </select>
+            <div class="form-helper">Gender-specific shoe recommendations</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="sportSelect">
+              <span class="material-icons-round">sports_soccer</span>
+              SPORT
+            </label>
+            <select class="form-select" id="sportSelect">
+              <option value="">Select your primary sport</option>
+              <option value="football">⚽ Football</option>
+              <option value="running">🏃 Running</option>
+              <option value="cricket">🏏 Cricket</option>
+              <option value="basketball">🏀 Basketball</option>
+              <option value="tennis">🎾 Tennis</option>
+            </select>
+            <div class="form-helper">Select your primary sport for specialized recommendations</div>
+          </div>
+
+          <input type="hidden" id="brandSelect" value="adidas">
+
+          <div class="form-group">
+            <label class="form-label" for="roleSelect">
+              <span class="material-icons-round">person</span>
+              PLAYER ROLE / POSITION
+            </label>
+            <select class="form-select" id="roleSelect" disabled>
+              <option value="">Select sport first</option>
+            </select>
+            <div class="form-helper">Specific position affects shoe type and features</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="skillSelect">
+              <span class="material-icons-round">grade</span>
+              SKILL LEVEL
+            </label>
+            <select class="form-select" id="skillSelect">
+              <option value="">Select your skill level</option>
+              <option value="beginner">🏅 Beginner (1-2 years)</option>
+              <option value="intermediate">🥈 Intermediate (2-5 years)</option>
+              <option value="advanced">🥇 Advanced (5+ years)</option>
+              <option value="professional">🏆 Professional / Competitive</option>
+            </select>
+            <div class="form-helper">Skill level affects shoe performance characteristics</div>
+          </div>
+        </div>
+
+        <!-- Additional Parameters -->
+        <div class="profile-section">
+          <div class="section-title">
+            <span class="material-icons-round">tune</span>
+            <h3 class="text-headline-2">Additional Parameters</h3>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="surfaceSelect">
+              <span class="material-icons-round">grass</span>
+              PLAYING SURFACE
+            </label>
+            <select class="form-select" id="surfaceSelect">
+              <option value="">Select primary surface</option>
+              <option value="grass">🌱 Natural Grass</option>
+              <option value="turf">🏟️ Artificial Turf</option>
+              <option value="hard-court">🏀 Hard Court</option>
+              <option value="clay">🎾 Clay Court</option>
+              <option value="indoor">🏠 Indoor Court</option>
+              <option value="track">🏃 Running Track</option>
+              <option value="road">🛣️ Road / Pavement</option>
+              <option value="treadmill">🏋️ Treadmill</option>
+            </select>
+            <div class="form-helper">Surface type determines traction and outsole requirements</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">
+              <span class="material-icons-round">healing</span>
+              INJURY HISTORY
+              <div class="tooltip-container">
+                <span class="tooltip-trigger">?</span>
+                <div class="tooltip">
+                  Indicate if you have a history of sports-related injuries. This affects stability and support recommendations.
+                </div>
+              </div>
+            </label>
+            <div class="toggle-group">
+              <button class="toggle-btn" id="injuryYes" data-value="true">
+                <span class="material-icons-round">check</span>
+                YES
+              </button>
+              <button class="toggle-btn active" id="injuryNo" data-value="false">
+                <span class="material-icons-round">close</span>
+                NO
+              </button>
+            </div>
+            <div class="form-helper">Affects stability and support recommendations</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="ageInput">
+              <span class="material-icons-round">cake</span>
+              AGE
+            </label>
+            <input type="number" class="form-input" id="ageInput" min="10" max="80" placeholder="Enter your age">
+            <div class="form-helper">Age affects cushioning and recovery requirements</div>
+          </div>
+
+          <div class="submit-container">
+            <button class="submit-btn" id="getRecommendations">
+              <span class="material-icons-round">search</span>
+              ANALYZE & GET RECOMMENDATIONS
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Explanation Panel -->
+    <div class="explanation-panel" id="explanationPanel">
+      <div class="explanation-header">
+        <span class="material-icons-round">insights</span>
+        <h3 class="text-headline-2">Recommendation Analysis</h3>
+      </div>
+      
+      <div class="score-grid">
+        <div class="score-item">
+          <div class="score-header">
+            <span class="score-label">
+              <span class="material-icons-round">waterfall_chart</span>
+              CUSHIONING
+            </span>
+            <span class="score-value" id="cushioningScore">0%</span>
+          </div>
+          <div class="score-bar-container">
+            <div class="score-bar cushioning" id="cushioningBar"></div>
+          </div>
+          <div class="form-helper">Shock absorption & impact protection</div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-header">
+            <span class="score-label">
+              <span class="material-icons-round">balance</span>
+              STABILITY
+            </span>
+            <span class="score-value" id="stabilityScore">0%</span>
+          </div>
+          <div class="score-bar-container">
+            <div class="score-bar stability" id="stabilityBar"></div>
+          </div>
+          <div class="form-helper">Lateral support & motion control</div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-header">
+            <span class="score-label">
+              <span class="material-icons-round">track_changes</span>
+              GRIP
+            </span>
+            <span class="score-value" id="gripScore">0%</span>
+          </div>
+          <div class="score-bar-container">
+            <div class="score-bar grip" id="gripBar"></div>
+          </div>
+          <div class="form-helper">Traction & surface adhesion</div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-header">
+            <span class="score-label">
+              <span class="material-icons-round">construction</span>
+              DURABILITY
+            </span>
+            <span class="score-value" id="durabilityScore">0%</span>
+          </div>
+          <div class="score-bar-container">
+            <div class="score-bar durability" id="durabilityBar"></div>
+          </div>
+          <div class="form-helper">Longevity & wear resistance</div>
+        </div>
+
+        <div class="score-item">
+          <div class="score-header">
+            <span class="score-label">
+              <span class="material-icons-round">weight</span>
+              WEIGHT
+            </span>
+            <span class="score-value" id="weightScore">0%</span>
+          </div>
+          <div class="score-bar-container">
+            <div class="score-bar weight" id="weightBar"></div>
+          </div>
+          <div class="form-helper">Light ↔ Heavy (performance vs support)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recommendations Section -->
+    <section class="section recommendations-section">
+      <div class="recommendations-header">
+        <h2 class="text-headline-1">Recommended Adidas Shoes</h2>
+        <p class="text-body-large text-tertiary">
+          Matched to your camera biometrics & sports profile
+        </p>
+      </div>
+
+      <div class="recommendations-grid" id="recommendationsGrid">
+        <!-- Recommendations will be dynamically inserted here -->
+        <div class="loading" style="grid-column: 1 / -1; justify-content: center; padding: var(--spacing-xxl);">
+          Complete your sports profile and click "Analyze & Get Recommendations"
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

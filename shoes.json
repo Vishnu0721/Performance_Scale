@@ -1,0 +1,2520 @@
+{
+  "cricket": [
+    {
+      "id": 1,
+      "name": "Adipower Vector Mid 2.0 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 12999,
+      "originalPrice": 14689,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/d3f7f8c1a8dc4e85b94f1d968847dbce_9366/Adipower_Vector_Mid_20_Shoes_White_IH8162_04_standard.jpg",
+      "link": "https://www.adidas.co.in/adipower-vector-mid-20-shoes/IH8162.html",
+      "rating": 4.8,
+      "reviews": 97,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 8,
+      "stability": 8,
+      "grip": 9,
+      "durability": 8,
+      "injuryPrevention": true,
+      "features": [
+        "Suited for All-rounder (Bat/Bowl/Field)",
+        "Support & Stability",
+        "Injury support: High"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Yard Cricket Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/8d4ba65fa43e4ebda97ed262a66e37b8_9366/Yard_Cricket_Shoes_White_KK4150_04_standard.jpg",
+      "link": "https://www.adidas.co.in/yard-cricket-shoes/KK4150.html",
+      "rating": 4.5,
+      "reviews": 114,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Suited for All-rounder",
+        "Cushioning"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "22YDS Spikeless Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2fa346e09f204f8fa21e7e5d85e95354_9366/22YDS_SPIKELESS_Shoes_White_JQ8542_04_standard.jpg",
+      "link": "https://www.adidas.co.in/22yds-spikeless-shoes/JQ8542.html",
+      "rating": 4.6,
+      "reviews": 131,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Suited for All-rounder",
+        "Traction"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Howzat Spike Trainers (XT Spike)",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 6999,
+      "originalPrice": 7909,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/169c3c6a272142bbb06d63e2d298985b_9366/HOWZAT_SPIKE_Trainers_Blue_JS4418_04_standard.jpg",
+      "link": "https://www.adidas.co.in/howzat-spike-trainers/JS4418.html",
+      "rating": 4.6,
+      "reviews": 148,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Suited for All-rounder",
+        "Traction"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Howzat Spike 2.0 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 8599,
+      "originalPrice": 9717,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/902b83c5b68646a0abf85aeeca7ce89b_9366/Howzat_Spike_20_Shoes_Red_JH8735_04_standard.jpg",
+      "link": "https://www.adidas.co.in/howzat-spike-20-shoes/JH8735.html",
+      "rating": 4.8,
+      "reviews": 165,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 8,
+      "grip": 8,
+      "durability": 8,
+      "injuryPrevention": true,
+      "features": [
+        "Adiprene+ heel cushioning, EVA midsole, 7-spike outsole with TPU plate",
+        "Suited for All-rounder (Bat/Bowl/Field)",
+        "Stability & Traction",
+        "Injury support: High"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "CRICUP 23 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 4799,
+      "originalPrice": 5423,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/ecfc4579a2234a2db3c96e74fa4d05cc_9366/CRICUP_23_Shoes_Blue_KK4158_04_standard.jpg",
+      "link": "https://www.adidas.co.in/cricup-23-shoes/KK4158.html",
+      "rating": 4.6,
+      "reviews": 182,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Rubber outsole, regular fit",
+        "Suited for All-rounder (Bat/Field/Run)",
+        "Traction & Comfort"
+      ]
+    },
+    {
+      "id": 7,
+      "name": "NU23 Cricket Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "cricket",
+      "price": 2500,
+      "originalPrice": 2825,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7b9db3f85c0843c7b47cda8184ffcf21_9366/NU23_Cricket_Shoes_White_JK0171_04_standard.jpg",
+      "link": "https://www.adidas.co.in/nu23-cricket-shoes/JK0171.html",
+      "rating": 4.5,
+      "reviews": 199,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Standard EVA/rubber construction (no named cushioning tech on listing)",
+        "Suited for All-rounder",
+        "Comfort & Traction"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Crihase 2.0 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 4299,
+      "originalPrice": 4858,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7a9633a5aff44f5c9d97fd1b5041c8cb_9366/Crihase_2.0_Shoes_White_KK4166_04_standard.jpg",
+      "link": "https://www.adidas.co.in/crihase-2.0-shoes/KK4166.html",
+      "rating": 4.6,
+      "reviews": 216,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Textile/synthetic upper, textile lining, synthetic+rubber outsole",
+        "Suited for All-rounder",
+        "Comfort & Breathability"
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Cricket Triumph Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "cricket",
+      "price": 2300,
+      "originalPrice": 2599,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/19c300dcdfa54daea402a716d2a4bca9_9366/Cricket_Triumph_Shoes_White_JK7461_04_standard.jpg",
+      "link": "https://www.adidas.co.in/cricket-triumph-shoes/JK7461.html",
+      "rating": 4.7,
+      "reviews": 233,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Ortholite sockliner, lugged rubber outsole",
+        "Suited for All-rounder",
+        "Cushioning & Traction"
+      ]
+    },
+    {
+      "id": 58,
+      "name": "SCORERUN Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "cricket",
+      "price": 7599,
+      "originalPrice": 8587,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/ad03f978dab84f88bec5ffece32a3f3b_9366/SCORERUN_Shoes_Orange_KJ4130_04_standard.jpg",
+      "link": "https://www.adidas.co.in/scorerun-shoes/KJ4130.html",
+      "rating": 4.7,
+      "reviews": 186,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "REPETITOR midsole, Ortholite sockliner, rubber outsole (verified)",
+        "Suited for All-rounder (Bat/Bowl/Field)",
+        "Cushioning & Grip"
+      ]
+    },
+    {
+      "id": 59,
+      "name": "UP23 Cricket Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "cricket",
+      "price": 2500,
+      "originalPrice": 2825,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/e00c313c4ee44bb4a7df05c571a62731_9366/UP23_Cricket_Shoes_White_JK0172_04_standard.jpg",
+      "link": "https://www.adidas.co.in/up23-cricket-shoes/JK0172.html",
+      "rating": 4.6,
+      "reviews": 203,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Rubber studded outsole, lace closure, regular fit (verified)",
+        "Suited for All-rounder",
+        "Grip & Traction"
+      ]
+    },
+    {
+      "id": 60,
+      "name": "22YDS INCURZA Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "cricket",
+      "price": 15999,
+      "originalPrice": 18079,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7863a8f06d2d421b877d9fa972a2f8d4_9366/22YDS_INCURZA_Shoes_White_JQ8544_04_standard.jpg",
+      "link": "https://www.adidas.co.in/22yds-incurza-shoes/JQ8544.html",
+      "rating": 4.8,
+      "reviews": 220,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 8,
+      "stability": 7,
+      "grip": 9,
+      "durability": 8,
+      "injuryPrevention": true,
+      "features": [
+        "LIGHTSTRIKE midsole, 9 replaceable steel spikes, D30 impact foam, PU-coated synthetic leather forefoot (verified)",
+        "Suited for All-rounder (Bat/Keep/Field) - Premium",
+        "Impact Protection & Traction",
+        "Injury support: High"
+      ]
+    },
+    {
+      "id": 61,
+      "name": "NU24 Cricket Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "cricket",
+      "price": 2400,
+      "originalPrice": 2712,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/0d3989f9741b48eebd0d0ae655ed0b23_9366/NU24_Cricket_Shoes_White_JK0176_04_standard.jpg",
+      "link": "https://www.adidas.co.in/nu24-cricket-shoes/JK0176.html",
+      "rating": 4.5,
+      "reviews": 237,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Standard construction, lace closure, regular fit (limited spec data on listing) (verified: name/price/gender)",
+        "Suited for All-rounder",
+        "Grip & Comfort"
+      ]
+    }
+  ],
+  "football": [
+    {
+      "id": 10,
+      "name": "Predator Elite FT FG",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "football",
+      "price": 13999,
+      "originalPrice": 15819,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/54a456a792d646dc909de7738b78c1f8_9366/PREDATOR_ELITE_FT_FG_UNLOCKED_Football_Boots_Red_JR4429_HM4_hover.jpg",
+      "link": "https://www.adidas.co.in/predator-elite-ft-fg-unlocked-football-boots/JR4429.html",
+      "rating": 4.7,
+      "reviews": 250,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass"
+      ],
+      "weightClass": "medium",
+      "cushioning": 7,
+      "stability": 7,
+      "grip": 8,
+      "durability": 8,
+      "injuryPrevention": false,
+      "features": [
+        "Predator control line — elastic spine + rubber grip elements (inferred, not fetched)",
+        "Suited for Midfielder/Forward (Control)",
+        "Control & Touch"
+      ]
+    },
+    {
+      "id": 11,
+      "name": "F50 League Multi-Ground Boots (Kids)",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 4999,
+      "originalPrice": 5649,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/f863845ce538430386e380d6de32944c_9366/F50_League_Multi-Ground_Boots_Kids_Blue_IE3751_04_standard.jpg",
+      "link": "https://www.adidas.co.in/f50-league-multi-ground-boots-kids/IE3751.html",
+      "rating": 4.5,
+      "reviews": 267,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "F50 speed line, MG outsole (inferred, not fetched)",
+        "Suited for Forward/Winger (Speed)",
+        "Speed",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 12,
+      "name": "F50 Pro FG (F50 Messi Club)",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "football",
+      "price": 8999,
+      "originalPrice": 10169,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/203e226e411c43f69974e61d078124f2_9366/F50_Messi_Club_Firm_Ground_-_Multi_Ground_Football_Boots_Beige_IH1913_04_standard.jpg",
+      "link": "https://www.adidas.co.in/f50-messi-club-firm-ground-multi-ground-football-boots/IH1913.html",
+      "rating": 4.7,
+      "reviews": 284,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 8,
+      "durability": 7,
+      "injuryPrevention": false,
+      "features": [
+        "F50 speed line (inferred, not fetched)",
+        "Suited for Forward/Winger (Speed)",
+        "Speed"
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Copa Pure.3 League FG/MG",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "football",
+      "price": 7999,
+      "originalPrice": 9039,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/17e6a3e8ee074f9295a2b6b69dc5c471_9366/Copa_Pure_3_League_Firm-Multi-Ground_Boots_Black_JH6300_04_standard.jpg",
+      "link": "https://www.adidas.co.in/copa-pure-3-league-firm-multi-ground-boots/JH6300.html",
+      "rating": 4.7,
+      "reviews": 81,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "medium",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Copa leather-touch line (inferred, not fetched)",
+        "Suited for Playmaker/Midfielder (Touch)",
+        "Touch & Comfort"
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Predator Pro Fold-Over Tongue Indoor Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "football",
+      "price": 8999,
+      "originalPrice": 10169,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/31ca2f434744400ca6d4b8de839e5b26_9366/PREDATOR_PRO_Fold-Over_Tongue_Indoor_Football_Shoes_Blue_JR7872_04_standard.jpg",
+      "link": "https://www.adidas.co.in/predator-pro-fold-over-tongue-indoor-football-shoes/JR7872.html",
+      "rating": 4.7,
+      "reviews": 98,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 7,
+      "grip": 8,
+      "durability": 8,
+      "injuryPrevention": false,
+      "features": [
+        "Predator indoor line, fold-over tongue for touch (inferred, not fetched)",
+        "Suited for Futsal/Indoor Player",
+        "Control"
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Copa Court League Indoor Boots (Kids)",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 3999,
+      "originalPrice": 4519,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2ad9bbd427fb457193759cab01c87fed_9366/Copa_Court_League_Indoor_Boots_Kids_Black_JR2889_04_standard.jpg",
+      "link": "https://www.adidas.co.in/copa-court-league-indoor-boots-kids/JR2889.html",
+      "rating": 4.5,
+      "reviews": 115,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Copa indoor line (inferred, not fetched)",
+        "Suited for Youth Indoor Player",
+        "Touch & Comfort",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 48,
+      "name": "Copa Pure IV Club Turf Football Boots",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/1ef8c3c8337246389d6fbfb51013582c_9366/Copa_Pure_IV_Club_Turf_Football_Boots_Brown_JR6182_01_00_standard_hover.jpg",
+      "link": "https://www.adidas.co.in/copa-pure-iv-club-turf-football-boots/JR6182.html",
+      "rating": 4.6,
+      "reviews": 236,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "turf"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Synthetic upper w/ 3D haptic prints, rubber turf outsole, laced floating tongue (verified)",
+        "Suited for All-rounder/Winger (Turf)",
+        "Touch & Ball Control"
+      ]
+    },
+    {
+      "id": 49,
+      "name": "HANDBALL SPEZIAL MESSI Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/9be130b582824ffc93a706b1fe80831b_9366/HANDBALL_SPEZIAL_MESSI_Shoes_Beige_KH8309_04_standard.jpg",
+      "link": "https://www.adidas.co.in/handball-spezial-messi-shoes/KH8309.html",
+      "rating": 4.5,
+      "reviews": 253,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "grass",
+        "road"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 5,
+      "durability": 5,
+      "injuryPrevention": false,
+      "features": [
+        "Leather upper, T-toe design, rubber outsole, Messi branding on heel/tongue (verified)",
+        "Suited for Casual/Youth Fan",
+        "Everyday Style & Comfort",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 50,
+      "name": "Wales Bonner PREDATOR ELITE Fold-Over Tongue Firm Ground Football Boots",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 34999,
+      "originalPrice": 39549,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7bc671fce44b476eafcc74dff6134b94_9366/Wales_Bonner_PREDATOR_ELITE_Fold-Over_Tongue_Firm_Ground_Football_Boots_Brown_JR4430_01_00_standard_hover.jpg",
+      "link": "https://www.adidas.co.in/wales-bonner-predator-elite-fold-over-tongue-firm-ground-football-boots/JR4430.html",
+      "rating": 4.7,
+      "reviews": 270,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 7,
+      "grip": 8,
+      "durability": 8,
+      "injuryPrevention": false,
+      "features": [
+        "Primeknit upper, non-removable studs, fold-over tongue, Predator control line (verified)",
+        "Suited for Midfielder/Forward (Control) / Collector",
+        "Control & Touch (Designer Collaboration)"
+      ]
+    },
+    {
+      "id": 51,
+      "name": "F50 Club Firm Ground / Multi Ground Football Boots Kids",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 3500,
+      "originalPrice": 3955,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/a87ccc030d0b4d7eb7aad60c43ae2c25_9366/F50_Club_Firm_Ground_-_Multi_Ground_Football_Boots_Kids_Yellow_JS1482_04_standard.jpg",
+      "link": "https://www.adidas.co.in/f50-club-firm-ground-multi-ground-football-boots-kids/JS1482.html",
+      "rating": 4.6,
+      "reviews": 287,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "grass"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Textured synthetic upper, FXG outsole, lightweight synthetic tongue, 2D mudguard (verified)",
+        "Suited for Forward/Winger (Speed, Youth)",
+        "Speed",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 52,
+      "name": "Predator Accuracy.4 Flexible Ground Boots",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 2000,
+      "originalPrice": 2260,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/eb4dbcc4d0ea4499a49953344bac882a_9366/Predator_Accuracy.4_Flexible_Ground_Boots_White_IE9434_04_standard.jpg",
+      "link": "https://www.adidas.co.in/predator-accuracy.4-flexible-ground-boots/IE9434.html",
+      "rating": 4.5,
+      "reviews": 84,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "grass",
+        "turf"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Textured synthetic upper, flexible ground outsole, entry-level Predator line (verified)",
+        "Suited for All-Position (Youth Goalscorer)",
+        "Accuracy & Ball Control",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 69,
+      "name": "Predator Club Fold-Over Tongue FG/MG Boots",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "football",
+      "price": 3499,
+      "originalPrice": 3954,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2b627049109f467bbf8585554d02186f_9366/Predator_Club_Fold-Over_Tongue_Firm_Ground-_Multi_Ground_Football_Boots_White_IH2117_04_standard.jpg",
+      "link": "https://www.adidas.co.in/predator-club-fold-over-tongue-firm-ground--multi-ground-football-boots/IH2117.html",
+      "rating": 4.6,
+      "reviews": 153,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Predator entry (Club) tier, fold-over tongue for touch (inferred, not fetched)",
+        "Suited for Midfielder/Forward (Control)",
+        "Control & Touch"
+      ]
+    },
+    {
+      "id": 70,
+      "name": "Copa Pure IV League Firm Ground Boots",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "football",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/25a5c502e00f4dd9bd774f3c3b30808f_9366/COPA_PURE_IV_LEAGUE_Firm_Ground_Football_Boots_Brown_JQ0481_04_standard.jpg",
+      "link": "https://www.adidas.co.in/copa-pure-iv-league-firm-ground-football-boots/JQ0481.html",
+      "rating": 4.6,
+      "reviews": 170,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "grass"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Copa leather-touch line, League tier (inferred, not fetched)",
+        "Suited for Playmaker/Midfielder (Touch)",
+        "Touch & Comfort"
+      ]
+    },
+    {
+      "id": 71,
+      "name": "F50 Club Turf Boots (Kids)",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "football",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/294197f3515b4082a4f00227d11f7141_9366/F50_Club_Turf_Boots_Kids_Black_IE3731_04_standard.jpg",
+      "link": "https://www.adidas.co.in/f50-club-turf-boots-kids/IE3731.html",
+      "rating": 4.5,
+      "reviews": 187,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "turf"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "F50 speed line, entry (Club) tier turf outsole (inferred, not fetched)",
+        "Suited for Forward/Winger (Speed)",
+        "Speed",
+        "Injury support: Low"
+      ]
+    }
+  ],
+  "basketball": [
+    {
+      "id": 16,
+      "name": "Adidas Initiation Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/22160cd097ce44139bdf55aee209fca4_9366/Adidas_Initiation_Shoes_Grey_JQ6858_04_standard.jpg",
+      "link": "https://www.adidas.co.in/adidas-initiation-shoes/JQ6858.html",
+      "rating": 4.5,
+      "reviews": 132,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level EVA cushioning (inferred, not fetched)",
+        "Suited for All-Position (Youth/Entry)",
+        "Entry-level Cushioning",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Ownthegame 3.0 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 4999,
+      "originalPrice": 5649,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/c377e5a05d0349fd89b2f6853a8c4466_9366/Ownthegame_3.0_Shoes_Black_JR6673_04_standard.jpg",
+      "link": "https://www.adidas.co.in/ownthegame-3.0-shoes/JR6673.html",
+      "rating": 4.6,
+      "reviews": 149,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Mid-range cushioned court shoe (inferred, not fetched)",
+        "Suited for All-Position",
+        "Cushioning & Traction"
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Ownthegame 3.0 Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 4999,
+      "originalPrice": 5649,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/02fb42e91e834028a9335ad64b51822f_9366/Ownthegame_3.0_Shoes_Blue_JS2171_04_standard.jpg",
+      "link": "https://www.adidas.co.in/ownthegame-3.0-shoes/JS2171.html",
+      "rating": 4.6,
+      "reviews": 166,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Mid-range cushioned court shoe (inferred, not fetched)",
+        "Suited for All-Position",
+        "Cushioning & Traction"
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Adidas Initiation Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/25aa6c4ce60e4ce08730cded126b6d65_9366/Adidas_Initiation_Shoes_Black_JQ6862_04_standard.jpg",
+      "link": "https://www.adidas.co.in/adidas-initiation-shoes/JQ6862.html",
+      "rating": 4.5,
+      "reviews": 183,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level EVA cushioning (inferred, not fetched)",
+        "Suited for All-Position (Youth/Entry)",
+        "Entry-level Cushioning",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Adidas Initiation Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/0554f26c75fe4089b07e00f34a699676_9366/Adidas_Initiation_Shoes_Green_JQ6861_04_standard.jpg",
+      "link": "https://www.adidas.co.in/adidas-initiation-shoes/JQ6861.html",
+      "rating": 4.5,
+      "reviews": 200,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level EVA cushioning (inferred, not fetched)",
+        "Suited for All-Position (Youth/Entry)",
+        "Entry-level Cushioning",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Anthony Edwards 2 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 9999,
+      "originalPrice": 11299,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/6e7af532fa76466785fcdaf0eec23cf3_9366/Anthony_Edwards_2_Shoes_Orange_JS3514_04_standard.jpg",
+      "link": "https://www.adidas.co.in/anthony-edwards-2-shoes/JS3514.html",
+      "rating": 4.8,
+      "reviews": 217,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 8,
+      "stability": 8,
+      "grip": 9,
+      "durability": 8,
+      "injuryPrevention": true,
+      "features": [
+        "Signature performance line — Bounce/Lightstrike-style cushioning (inferred, not fetched)",
+        "Suited for Guard (Signature performance)",
+        "Explosiveness & Cushioning",
+        "Injury support: Moderate-High"
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Anthony Edwards 2 Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 9999,
+      "originalPrice": 11299,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/8ed6b2ac534342d3a53d917dcbb86200_9366/Anthony_Edwards_2_Shoes_Blue_JR4359_04_standard.jpg",
+      "link": "https://www.adidas.co.in/anthony-edwards-2-shoes/JR4359.html",
+      "rating": 4.8,
+      "reviews": 234,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 8,
+      "stability": 8,
+      "grip": 9,
+      "durability": 8,
+      "injuryPrevention": true,
+      "features": [
+        "Signature performance line (inferred, not fetched)",
+        "Suited for Guard (Signature performance)",
+        "Explosiveness & Cushioning",
+        "Injury support: Moderate-High"
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Jabbar Hi Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "basketball",
+      "price": 6999,
+      "originalPrice": 7909,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/e02f8d7e225c4409bfb6dfce05bafae3_9366/Jabbar_Hi_Shoes_White_JP6497_04_standard.jpg",
+      "link": "https://www.adidas.co.in/jabbar-hi-shoes/JP6497.html",
+      "rating": 4.6,
+      "reviews": 251,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "indoor",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Classic hi-top construction (inferred, not fetched)",
+        "Suited for All-Position (Casual/Training)",
+        "Classic Cushioning"
+      ]
+    },
+    {
+      "id": 24,
+      "name": "Galaxy 6 Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "basketball",
+      "price": 3999,
+      "originalPrice": 4519,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/8a833178f55c4ad3b54d0b6e18d1bf1f_9366/Galaxy_6_Shoes_Blue_IE8137_04_standard.jpg",
+      "link": "https://www.adidas.co.in/galaxy-6-shoes/IE8137.html",
+      "rating": 4.5,
+      "reviews": 268,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Everyday cushioned sole, cross-listed running/training model (inferred, not fetched)",
+        "Suited for All-Position (Entry)",
+        "Everyday Cushioning"
+      ]
+    },
+    {
+      "id": 62,
+      "name": "Jabbar Lo Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "basketball",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/9784cdedd6684c938cd3579841160c84_9366/Jabbar_Lo_Shoes_Purple_JR4355_04_standard.jpg",
+      "link": "https://www.adidas.co.in/jabbar-lo-shoes/JR4355.html",
+      "rating": 4.5,
+      "reviews": 254,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "indoor",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Classic low-top construction, rubber cupsole (inferred, not fetched)",
+        "Suited for All-Position (Casual/Training)",
+        "Classic Cushioning"
+      ]
+    },
+    {
+      "id": 63,
+      "name": "Jabbar Lo Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "basketball",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/158288f183734c4a916a84130ede9b28_9366/JABBAR_LO_Shoes_Green_JS2160_04_standard.jpg",
+      "link": "https://www.adidas.co.in/jabbar-lo-shoes/JS2160.html",
+      "rating": 4.5,
+      "reviews": 271,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "indoor",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Classic low-top construction, rubber cupsole (inferred, not fetched)",
+        "Suited for All-Position (Casual/Training)",
+        "Classic Cushioning"
+      ]
+    },
+    {
+      "id": 64,
+      "name": "Break Start Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 3999,
+      "originalPrice": 4519,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/6e936845717f45f1896af01224cd96b2_9366/Break_Start_Shoes_Blue_KK6411_04_standard.jpg",
+      "link": "https://www.adidas.co.in/break-start-shoes/KK6411.html",
+      "rating": 4.5,
+      "reviews": 288,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level cushioned court shoe (inferred, not fetched)",
+        "Suited for All-Position (Entry)",
+        "Cushioning & Traction"
+      ]
+    },
+    {
+      "id": 65,
+      "name": "Hoops 4.0 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 4999,
+      "originalPrice": 5649,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7ce266773b5a4c2aa43275ac3be875e2_9366/Hoops_4.0_Shoes_Black_KI7731_04_standard.jpg",
+      "link": "https://www.adidas.co.in/hoops-4.0-shoes/KI7731.html",
+      "rating": 4.6,
+      "reviews": 85,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Hoops line cushioned court shoe (inferred, not fetched)",
+        "Suited for All-Position",
+        "Cushioning & Traction"
+      ]
+    },
+    {
+      "id": 66,
+      "name": "Forum2000 Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "basketball",
+      "price": 8999,
+      "originalPrice": 10169,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2676c49f8463463688f470a6786f856f_9366/Forum2000_Shoes_Green_JP9055_04_standard.jpg",
+      "link": "https://www.adidas.co.in/forum2000-shoes/JP9055.html",
+      "rating": 4.6,
+      "reviews": 102,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Retro basketball-inspired lifestyle build (inferred, not fetched)",
+        "Suited for All-Position (Casual/Lifestyle)",
+        "Classic Cushioning"
+      ]
+    },
+    {
+      "id": 67,
+      "name": "Turnaround Mid Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/a9f39c4a7667426caf6f2526cbd60f12_9366/Turnaround_Mid_Shoes_Black_IH7973_04_standard.jpg",
+      "link": "https://www.adidas.co.in/turnaround-mid-shoes/IH7973.html",
+      "rating": 4.6,
+      "reviews": 119,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Mid-cut performance court shoe (inferred, not fetched)",
+        "Suited for All-Position",
+        "Cushioning & Ankle Support"
+      ]
+    },
+    {
+      "id": 68,
+      "name": "Hoops 4.0 IKD Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "basketball",
+      "price": 5299,
+      "originalPrice": 5988,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2d0f7b08b07546fe9897205d5b60a20a_9366/Hoops_4.0_IKD_Shoes_Burgundy_KK6409_04_standard.jpg",
+      "link": "https://www.adidas.co.in/hoops-4.0-ikd-shoes/KK6409.html",
+      "rating": 4.6,
+      "reviews": 136,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "indoor"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Hoops line cushioned court shoe, IKD colourway (inferred, not fetched)",
+        "Suited for All-Position",
+        "Cushioning & Traction"
+      ]
+    }
+  ],
+  "tennis": [
+    {
+      "id": 25,
+      "name": "Adizero Ubersonic 5 Tennis Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "tennis",
+      "price": 12999,
+      "originalPrice": 14689,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/459447f8f837422e9ba626954f0894ac_9366/Adizero_Ubersonic_5_Tennis_Shoes_Black_IH2556_04_standard.jpg",
+      "link": "https://www.adidas.co.in/adizero-ubersonic-5-tennis-shoes/IH2556.html",
+      "rating": 4.8,
+      "reviews": 285,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 7,
+      "stability": 7,
+      "grip": 9,
+      "durability": 8,
+      "injuryPrevention": false,
+      "features": [
+        "Lightstrike cushioning, Adituff toe reinforcement (inferred, not fetched)",
+        "Suited for Baseline/All-Court (Speed)",
+        "Speed & Lightweight"
+      ]
+    },
+    {
+      "id": 26,
+      "name": "Symphony Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 3499,
+      "originalPrice": 3954,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/9321a44ee96e43bdab349d91c8d0caef_9366/Symphony_Shoes_Grey_JJ5309_04_standard.jpg",
+      "link": "https://www.adidas.co.in/symphony-shoes/JJ5309.html",
+      "rating": 4.5,
+      "reviews": 82,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level construction (inferred, not fetched)",
+        "Suited for Baseline (Entry)",
+        "Comfort"
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Symphony Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 3499,
+      "originalPrice": 3954,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/d486188fecd1496faa3ec572407b5874_9366/Symphony_Shoes_White_JK2123_04_standard.jpg",
+      "link": "https://www.adidas.co.in/symphonyshoes/JK2123.html",
+      "rating": 4.5,
+      "reviews": 99,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level construction (inferred, not fetched)",
+        "Suited for Baseline (Entry)",
+        "Comfort"
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Avaflash Tennis Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "tennis",
+      "price": 5999,
+      "originalPrice": 6779,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/edc10b01b09c407ba02460c083f5a767_9366/Avaflash_Tennis_Shoes_White_JR4512_HM1.jpg",
+      "link": "https://www.adidas.co.in/avaflash-tennis-shoes/JR4512.html",
+      "rating": 4.7,
+      "reviews": 116,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 7,
+      "grip": 7,
+      "durability": 7,
+      "injuryPrevention": false,
+      "features": [
+        "Mid-range performance construction (inferred, not fetched)",
+        "Suited for Baseline (All-round)",
+        "Support & Traction"
+      ]
+    },
+    {
+      "id": 29,
+      "name": "New Star Tennis Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/c284c009b75f48dc95771ad353ed76be_9366/New_Star_Tennis_Shoes_Red_JK7101_01_00_standard.jpg",
+      "link": "https://www.adidas.co.in/new-star-tennis-shoes/JK7101.html",
+      "rating": 4.5,
+      "reviews": 133,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level construction (inferred, not fetched)",
+        "Suited for Baseline (Entry/Youth)",
+        "Comfort"
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Breaknet 3.0 IKD Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 5499,
+      "originalPrice": 6214,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/ad2443f4c6b44f648ef87415a6009465_9366/Breaknet_3.0_IKD_Shoes_Grey_KH7235_04_standard.jpg",
+      "link": "https://www.adidas.co.in/breaknet-3.0-ikd-shoes/KH7235.html",
+      "rating": 4.6,
+      "reviews": 150,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "medium",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "All-court durable outsole (inferred, not fetched)",
+        "Suited for Baseline (All-round)",
+        "Durability & Traction"
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Avaflash Low Tennis Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "tennis",
+      "price": 5499,
+      "originalPrice": 6214,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/533ee7d4c3824dc19c0f4a19182a4257_9366/Avaflash_Low_Tennis_Shoes_Black_IG9543_01_standard.jpg",
+      "link": "https://www.adidas.co.in/avaflash-low-tennis-shoes/IG9543.html",
+      "rating": 4.7,
+      "reviews": 167,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 7,
+      "grip": 7,
+      "durability": 7,
+      "injuryPrevention": false,
+      "features": [
+        "Low-top variant of Avaflash line (inferred, not fetched)",
+        "Suited for Baseline (All-round)",
+        "Support & Traction"
+      ]
+    },
+    {
+      "id": 32,
+      "name": "New Star Tennis Shoes (colourway)",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 2999,
+      "originalPrice": 3389,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/099e785d2ab641c48d64d68f50a9ea9c_9366/New_Star_Tennis_Shoes_White_JK7102_01_00_standard.jpg",
+      "link": "https://www.adidas.co.in/new-star-tennis-shoes/JK7102.html",
+      "rating": 4.5,
+      "reviews": 184,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "medium",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level construction (inferred, not fetched)",
+        "Suited for Baseline (Entry/Youth)",
+        "Comfort"
+      ]
+    },
+    {
+      "id": 33,
+      "name": "Fence Court Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 4499,
+      "originalPrice": 5084,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7a16157636144b8b953181e1898c426b_9366/Fence_Court_Shoes_Red_JK7092_01_00_standard.jpg",
+      "link": "https://www.adidas.co.in/fence-court-shoes/JK7092.html",
+      "rating": 4.5,
+      "reviews": 201,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Lifestyle/court crossover shoe (inferred, not fetched)",
+        "Suited for Baseline (Casual)",
+        "Everyday Comfort"
+      ]
+    },
+    {
+      "id": 34,
+      "name": "Gamecourt 2 Tennis Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 4999,
+      "originalPrice": 5649,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2bb0ec82a65441b99ab28e06764ba377_9366/GAMECOURT_2_TENNIS_SHOES_Black_KI0788_HM1.jpg",
+      "link": "https://www.adidas.co.in/gamecourt-2-tennis-shoes/KI0788.html",
+      "rating": 4.6,
+      "reviews": 218,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 6,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Durable all-court outsole (inferred, not fetched)",
+        "Suited for Baseline (Entry/Intermediate)",
+        "Durability & Comfort"
+      ]
+    },
+    {
+      "id": 53,
+      "name": "ADVANTAGE BASE SHOES",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "tennis",
+      "price": 3300,
+      "originalPrice": 3729,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/e1fed2aa8e024dfda8bdae9900825c0c_9366/ADVANTAGE_BASE_SHOES_White_GW2064_04_standard.jpg",
+      "link": "https://www.adidas.co.in/advantage-base-shoes/GW2064.html",
+      "rating": 4.5,
+      "reviews": 101,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Synthetic leather upper, EVA sockliner, rubber outsole, 50%+ recycled upper content (verified)",
+        "Suited for Casual/Everyday Wearer",
+        "Everyday Comfort"
+      ]
+    },
+    {
+      "id": 54,
+      "name": "Drop Shot Shoes",
+      "brand": "Adidas",
+      "gender": "unisex",
+      "sport": "tennis",
+      "price": 2800,
+      "originalPrice": 3164,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/6dc112b22a8e42d9a624a56ac0e01b71_9366/Drop_Shot_Shoes_White_JK7110_01_00_standard.jpg",
+      "link": "https://www.adidas.co.in/drop-shot-shoes/JK7110.html",
+      "rating": 4.6,
+      "reviews": 118,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Textile upper with mesh details, non-marking rubber outsole (verified)",
+        "Suited for Baseline (Entry/All-round)",
+        "Traction & Comfort"
+      ]
+    },
+    {
+      "id": 55,
+      "name": "Grand Court Alpha Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "tennis",
+      "price": 4300,
+      "originalPrice": 4859,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/b2660fb013c5417cb4552ee6103c7c32_9366/Grand_Court_Alpha_Shoes_Grey_IH1287_04_standard.jpg",
+      "link": "https://www.adidas.co.in/grand-court-alpha-shoes/IH1287.html",
+      "rating": 4.6,
+      "reviews": 135,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Synthetic leather upper, Cloudfoam midsole, rubber outsole (verified)",
+        "Suited for Casual/Everyday Wearer",
+        "Everyday Cushioning"
+      ]
+    },
+    {
+      "id": 56,
+      "name": "CourtJam Control 3 Tennis Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "tennis",
+      "price": 7999,
+      "originalPrice": 9039,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/6a9367053b604e6b86f2d9393c8cda4e_9366/CourtJam_Control_3_Tennis_Shoes_Black_IF0458_04_standard.jpg",
+      "link": "https://www.adidas.co.in/courtjam-control-3-tennis-shoes/IF0458.html",
+      "rating": 4.7,
+      "reviews": 152,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "hard-court"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 7,
+      "grip": 8,
+      "durability": 8,
+      "injuryPrevention": false,
+      "features": [
+        "Bounce midsole, Torsion System, Adituff toe, Adiwear outsole, 20%+ recycled content (verified)",
+        "Suited for Baseline/All-Court (Control)",
+        "Control & Stability"
+      ]
+    },
+    {
+      "id": 57,
+      "name": "Urban Court Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "tennis",
+      "price": 3360,
+      "originalPrice": 3797,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/2d715762760e4adea915afbc96cf482b_9366/Urban_Court_Shoes_Pink_IF4091_04_standard.jpg",
+      "link": "https://www.adidas.co.in/urban-court-shoes/IF4091.html",
+      "rating": 4.5,
+      "reviews": 169,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "hard-court",
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Synthetic upper, textile lining, rubber outsole, 20%+ recycled content (verified)",
+        "Suited for Casual/Everyday Wearer",
+        "Everyday Comfort"
+      ]
+    }
+  ],
+  "running": [
+    {
+      "id": 35,
+      "name": "Moveboost Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 6999,
+      "originalPrice": 7909,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/9b5c51cf634549f9af6c65e29b8ba193_9366/Moveboost_Shoes_Grey_KI0896_04_standard.jpg",
+      "link": "https://www.adidas.co.in/moveboost-shoes/KI0896.html",
+      "rating": 4.6,
+      "reviews": 235,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Boost-family cushioning likely (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Cushioning"
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Supernova Stride Running Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 7999,
+      "originalPrice": 9039,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/b89a77a2bf9a4c7db3fa336fab012ddd_9366/Supernova_Stride_Running_Shoes_Black_IH2909_HM1.jpg",
+      "link": "https://www.adidas.co.in/supernova-stride-running-shoes/IH2909.html",
+      "rating": 4.6,
+      "reviews": 252,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Cushioned daily-trainer midsole (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Cushioning"
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Adizero EVO SL Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 9999,
+      "originalPrice": 11299,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/5f7f46b11a2d4836941a5367251e398c_9366/Adizero_EVO_SL_Shoes_White_JH6206_HM4.jpg",
+      "link": "https://www.adidas.co.in/adizero-evo-sl-shoes/JH6206.html",
+      "rating": 4.6,
+      "reviews": 269,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "road",
+        "track"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 5,
+      "stability": 5,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Lightweight racing construction, EVO SL line (inferred, not fetched)",
+        "Suited for Competitive Runner",
+        "Speed (Lightweight Racing)",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 38,
+      "name": "Ultraboost 5 Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 17999,
+      "originalPrice": 20339,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/efd28e028baf4d6e934c9e258d5993fc_9366/Ultraboost_5_Shoes_White_ID8813_HM1.jpg",
+      "link": "https://www.adidas.co.in/ultraboost-5-shoes/ID8813.html",
+      "rating": 4.7,
+      "reviews": 286,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 9,
+      "stability": 7,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": true,
+      "features": [
+        "Boost midsole (adidas' flagship cushioning tech — well established, though this listing not fetched)",
+        "Suited for Everyday Runner",
+        "Max Cushioning",
+        "Injury support: Moderate-High"
+      ]
+    },
+    {
+      "id": 39,
+      "name": "Galaxy 7 Running Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 4999,
+      "originalPrice": 5649,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/8230c689ce4a4856be2a9a9ca42e0e41_9366/Galaxy_7_Running_Shoes_Pink_JP6592_HM1.jpg",
+      "link": "https://www.adidas.co.in/galaxy-7-running-shoes/JP6592.html",
+      "rating": 4.6,
+      "reviews": 83,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level cushioning (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Comfort"
+      ]
+    },
+    {
+      "id": 40,
+      "name": "Duramo Speed 2 Running Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 3999,
+      "originalPrice": 4519,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/7f136d468af149b7a5144cbca29d4d3b_9366/Duramo_Speed_2_Running_Shoes_White_JP9239_HM3_hover.jpg",
+      "link": "https://www.adidas.co.in/duramo-speed-2-running-shoes/JP9239.html",
+      "rating": 4.6,
+      "reviews": 100,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level cushioning (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Comfort & Value"
+      ]
+    },
+    {
+      "id": 41,
+      "name": "Hyperboost Edge Running Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 8999,
+      "originalPrice": 10169,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/8af15a2b68cf44179fc6dbcdc8a28fdd_9366/HYPERBOOST_EDGE_Running_Shoes_White_KI1914_01_00_standard.jpg",
+      "link": "https://www.adidas.co.in/hyperboost-edge-running-shoes/KI1914.html",
+      "rating": 4.7,
+      "reviews": 117,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 8,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Boost-family cushioning likely, per 'Hyperboost' naming (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Max Cushioning"
+      ]
+    },
+    {
+      "id": 42,
+      "name": "Supernova Stride 2.0 Running Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 7999,
+      "originalPrice": 9039,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/e3a2898088984143b4de36363570e5a8_9366/Supernova_Stride_2.0_Running_Shoes_White_IH8658_HM1.jpg",
+      "link": "https://www.adidas.co.in/supernova-stride-2.0-running-shoes/IH8658.html",
+      "rating": 4.6,
+      "reviews": 134,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Cushioned daily-trainer midsole (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Cushioning"
+      ]
+    },
+    {
+      "id": 43,
+      "name": "Supernova Rise Running Shoe",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 9999,
+      "originalPrice": 11299,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/6b21812834c347dbaae6320d589e657a_9366/Supernova_Rise_Running_Shoes_Turquoise_ID3595_HM1.jpg",
+      "link": "https://www.adidas.co.in/supernova-rise-running-shoes/ID3595.html",
+      "rating": 4.7,
+      "reviews": 151,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 8,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Higher-stack cushioned trainer, per 'Rise' naming (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Max Cushioning"
+      ]
+    },
+    {
+      "id": 44,
+      "name": "Adizero EVO SL Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 15999,
+      "originalPrice": 18079,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/9801c3a9f0304213a94c237f8558cbac_9366/Adizero_EVO_SL_Shoes_Pink_KI4795_HM4_hover.jpg",
+      "link": "https://www.adidas.co.in/adizero-evo-sl-shoes/KI4795.html",
+      "rating": 4.7,
+      "reviews": 168,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "road",
+        "track"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 8,
+      "stability": 5,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "LightstrikePro midsole, textile upper, rubber outsole, regular fit (verified)",
+        "Suited for Competitive Runner",
+        "Speed (Lightweight Racing)",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 45,
+      "name": "ADIZERO EVO SL EXO Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 15999,
+      "originalPrice": 18079,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/fbcd0c19e24d42369cb36ad553c6a397_9366/ADIZERO_EVO_SL_EXO_Shoes_White_KI4763_HM4.jpg",
+      "link": "https://www.adidas.co.in/adizero-evo-sl-exo-shoes/KI4763.html",
+      "rating": 4.7,
+      "reviews": 185,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT"
+      ],
+      "surfaces": [
+        "road",
+        "track"
+      ],
+      "weightClass": "lightweight",
+      "cushioning": 8,
+      "stability": 5,
+      "grip": 7,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "LightstrikePro midsole, textile upper w/ laces, rubber outsole, oversized 3-Stripes (verified)",
+        "Suited for Competitive Runner",
+        "Speed (Lightweight Racing)",
+        "Injury support: Low"
+      ]
+    },
+    {
+      "id": 46,
+      "name": "ADISTAR 4 RUNNING SHOES",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 13999,
+      "originalPrice": 15819,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/d26668fd8b0144c695d678bb8020da4c_9366/ADISTAR_4_RUNNING_SHOES_Black_JP6576_HM1.jpg",
+      "link": "https://www.adidas.co.in/adistar-4-running-shoes/JP6576.html",
+      "rating": 4.7,
+      "reviews": 202,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 9,
+      "stability": 7,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": true,
+      "features": [
+        "REPETITOR 2.0 midsole, ADIWEAR rubber outsole, monomesh upper, weight 272g, 5mm drop (verified)",
+        "Suited for Distance/Recovery Runner",
+        "Max Cushioning & Stability",
+        "Injury support: High"
+      ]
+    },
+    {
+      "id": 47,
+      "name": "Supernova Ease Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 6000,
+      "originalPrice": 6780,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/ccf817df45254e3f80c02824f97a1dcd_9366/Supernova_Ease_Shoes_Grey_JQ2509_04_standard.jpg",
+      "link": "https://www.adidas.co.in/supernova-ease-shoes/JQ2509.html",
+      "rating": 4.6,
+      "reviews": 219,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 7,
+      "stability": 6,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Dreamstrike midsole, textile/synthetic upper, contains 20%+ recycled content (verified)",
+        "Suited for Everyday Runner",
+        "Cushioning & Stability"
+      ]
+    },
+    {
+      "id": 72,
+      "name": "Runfalcon 6 Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 3499,
+      "originalPrice": 3954,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/a507ec46f8ce4b6881570f3240fb2553_9366/RUNFALCON_6_Shoes_Pink_IH9536_HM8.jpg",
+      "link": "https://www.adidas.co.in/runfalcon-6-shoes/IH9536.html",
+      "rating": 4.6,
+      "reviews": 204,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level daily trainer, Runfalcon line (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Comfort & Value"
+      ]
+    },
+    {
+      "id": 73,
+      "name": "Runblaze W Running Shoes",
+      "brand": "Adidas",
+      "gender": "female",
+      "sport": "running",
+      "price": 3999,
+      "originalPrice": 4519,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/dd5359701f3c4e6a8e6ed1bbffa8b809_9366/Runblaze_W_Running_Shoes_Black_JP6931_04_standard.jpg",
+      "link": "https://www.adidas.co.in/runblaze-w-running-shoes/JP6931.html",
+      "rating": 4.6,
+      "reviews": 221,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level daily trainer (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Comfort & Value"
+      ]
+    },
+    {
+      "id": 74,
+      "name": "Runfalcon 5 Running Shoes",
+      "brand": "Adidas",
+      "gender": "male",
+      "sport": "running",
+      "price": 3299,
+      "originalPrice": 3728,
+      "discount": 12,
+      "image": "https://assets.adidas.com/images/h_2000,f_auto,q_auto,fl_lossy,c_fill,g_auto/fc3713e170c24329ace473a18391edc9_9366/Runfalcon_5_Running_Shoes_Black_IE8812_HM8.jpg",
+      "link": "https://www.adidas.co.in/runfalcon-5-running-shoes/IE8812.html",
+      "rating": 4.6,
+      "reviews": 238,
+      "bmiCategories": [
+        "UNDERWEIGHT",
+        "NORMAL",
+        "OVERWEIGHT",
+        "OBESE"
+      ],
+      "surfaces": [
+        "road"
+      ],
+      "weightClass": "heavy",
+      "cushioning": 6,
+      "stability": 5,
+      "grip": 6,
+      "durability": 6,
+      "injuryPrevention": false,
+      "features": [
+        "Entry-level daily trainer, previous-gen Runfalcon line (inferred, not fetched)",
+        "Suited for Everyday Runner",
+        "Comfort & Value"
+      ]
+    }
+  ]
+}

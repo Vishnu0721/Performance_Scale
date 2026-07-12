@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Measure Biometrics | PERFORMANCE SCALE</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="biometrics">
+  <div class="theme-toggle-container">
+    <span class="theme-toggle-label">Theme</span>
+    <div class="theme-toggle" id="themeToggle"></div>
+  </div>
+
+  <div class="toast" id="toast">
+    <span class="material-icons-round toast-icon">check_circle</span>
+    <div class="toast-content" id="toastMessage"></div>
+  </div>
+
+  <div class="bio-page">
+    <header class="bio-page-header">
+      <a href="/" class="bio-back-link">
+        <span class="material-icons-round">arrow_back</span>
+        Back to Recommendations
+      </a>
+      <div class="bio-page-title">
+        <h1>Measure <span class="logo-accent">Biometrics</span></h1>
+        <p>Camera height (automatic) + manual weight</p>
+      </div>
+    </header>
+
+    <div class="bio-steps" id="bioSteps">
+      <div class="bio-step active" data-step="height">
+        <span class="bio-step-num">1</span>
+        <span class="bio-step-label">Height</span>
+      </div>
+      <div class="bio-step-line"></div>
+      <div class="bio-step" data-step="weight">
+        <span class="bio-step-num">2</span>
+        <span class="bio-step-label">Weight</span>
+      </div>
+      <div class="bio-step-line"></div>
+      <div class="bio-step" data-step="save">
+        <span class="bio-step-num">3</span>
+        <span class="bio-step-label">Save</span>
+      </div>
+    </div>
+
+    <section class="bio-card bio-card-camera" id="heightSection">
+      <div class="bio-card-head">
+        <span class="material-icons-round">straighten</span>
+        <h2>Height — Camera Scan</h2>
+      </div>
+      <p class="bio-card-desc">Stand so your <strong>full body nearly fills the frame</strong> — head near top, feet near bottom, at a steady distance. For guaranteed accuracy, type your exact height below to calibrate.</p>
+
+      <div class="bio-camera-frame">
+        <video id="heightCameraVideo" autoplay playsinline muted></video>
+        <canvas id="heightCameraCanvas"></canvas>
+        <div class="bio-too-close-banner" id="tooCloseBanner" hidden>TOO CLOSE — STEP BACK</div>
+        <div class="bio-scan-overlay" id="scanOverlay">
+          <div class="bio-scan-line"></div>
+        </div>
+        <div class="bio-capture-progress" id="captureProgress" hidden>
+          <div class="bio-capture-progress-bar" id="captureProgressBar"></div>
+        </div>
+        <div class="bio-captured-badge" id="capturedBadge" hidden>
+          <span class="material-icons-round">check_circle</span>
+          <span id="capturedHeightText">Height captured</span>
+        </div>
+        <div class="bio-body-guide" id="bodyGuide">
+          <div class="bio-body-guide-head"></div>
+          <div class="bio-body-guide-body"></div>
+          <div class="bio-body-guide-feet"></div>
+        </div>
+      </div>
+
+      <div class="bio-readiness">
+        <div class="bio-readiness-track">
+          <div class="bio-readiness-bar" id="bodyReadinessBar"></div>
+        </div>
+        <span class="bio-readiness-label" id="bodyReadinessLabel">0% ready</span>
+      </div>
+
+      <p id="heightCameraStatus" class="height-camera-status">Starting camera…</p>
+      <p id="liveHeightEstimate" class="live-height-estimate" style="display:none;"></p>
+
+      <div class="bio-height-actions">
+        <button type="button" class="save-btn bio-capture-btn" id="captureNowBtn" disabled>
+          <span class="material-icons-round">photo_camera</span>
+          Capture Height Now
+        </button>
+      </div>
+
+      <div class="bio-manual-height" id="manualHeightFallback">
+        <p class="bio-manual-height-hint">
+          <span class="material-icons-round">straighten</span>
+          Know your exact height? Type it to set it directly — if the camera sees
+          you now, this also calibrates future scans for accuracy.
+        </p>
+        <div class="bio-weight-input-wrap">
+          <input type="number" class="form-input bio-weight-input" id="manualHeightInput"
+                 min="100" max="230" step="0.1" placeholder="e.g. 175">
+          <span class="bio-weight-unit">cm</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="bio-card bio-card-weight" id="weightSection">
+      <div class="bio-card-head">
+        <span class="material-icons-round">monitor_weight</span>
+        <h2>Weight — Manual Entry</h2>
+      </div>
+      <p class="bio-card-desc">Enter your weight in kilograms after height is captured.</p>
+
+      <div class="bio-weight-input-wrap">
+        <input type="number" class="form-input bio-weight-input" id="manualWeightInput"
+               min="20" max="200" step="0.1" placeholder="e.g. 72.5" disabled>
+        <span class="bio-weight-unit">kg</span>
+      </div>
+
+      <div class="bio-results-grid">
+        <div class="bio-result-item">
+          <span class="bio-result-label">Height</span>
+          <span class="bio-result-value" id="heightValue">—</span>
+          <span class="bio-result-unit">cm</span>
+        </div>
+        <div class="bio-result-item">
+          <span class="bio-result-label">Weight</span>
+          <span class="bio-result-value" id="weightValue">—</span>
+          <span class="bio-result-unit">kg</span>
+        </div>
+        <div class="bio-result-item highlight">
+          <span class="bio-result-label">BMI</span>
+          <span class="bio-result-value accent" id="bmi">—</span>
+          <span class="biometric-category" id="category">NO DATA</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="bio-page-actions">
+      <button type="button" class="save-btn bio-save-btn" id="saveBiometricBtn" disabled>
+        <span class="material-icons-round">save</span>
+        Save &amp; Continue to Recommendations
+      </button>
+      <button type="button" class="bio-retry-btn" id="retryHeightBtn" hidden>
+        <span class="material-icons-round">refresh</span>
+        Re-measure Height
+      </button>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+</body>
+</html>
