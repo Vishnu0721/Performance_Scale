@@ -2739,6 +2739,7 @@
     .try-on-shoe-overlay-canvas {
       filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
       opacity: 1;
+      transition: opacity 0.18s ease;
     }
 
     .try-on-shoe-overlay-img {

@@ -40,17 +40,39 @@ function loadCorsImage(url) {
 }
 
 function sampleBackgroundColor(data, w, h) {
-  const pts = [
-    [2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3],
-    [Math.floor(w / 2), 2], [Math.floor(w / 2), h - 3]
-  ];
-  let r = 0, g = 0, b = 0;
-  pts.forEach(([x, y]) => {
+  // Sample the full border (not just 6 corner pixels) and take the median —
+  // robust to gradient/vignette product backgrounds that a 6-point average
+  // got wrong, leaving a visible background halo around the cutout.
+  const step = 4;
+  const rs = [], gs = [], bs = [];
+  const sampleAt = (x, y) => {
     const i = (y * w + x) * 4;
-    r += data[i]; g += data[i + 1]; b += data[i + 2];
-  });
-  const n = pts.length;
-  return { r: r / n, g: g / n, b: b / n };
+    rs.push(data[i]); gs.push(data[i + 1]); bs.push(data[i + 2]);
+  };
+  for (let x = 0; x < w; x += step) { sampleAt(x, 1); sampleAt(x, h - 2); }
+  for (let y = 0; y < h; y += step) { sampleAt(1, y); sampleAt(w - 2, y); }
+  return { r: median(rs), g: median(gs), b: median(bs) };
+}
+
+function boxBlurAlpha(alpha, w, h, radius) {
+  const out = new Uint8ClampedArray(alpha.length);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0, count = 0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -radius; dx <= radius; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          sum += alpha[yy * w + xx];
+          count++;
+        }
+      }
+      out[y * w + x] = sum / count;
+    }
+  }
+  return out;
 }
 
 function stripProductBackground(sourceImg) {
@@ -73,8 +95,9 @@ function stripProductBackground(sourceImg) {
   const bg = sampleBackgroundColor(d, w, h);
   const hardCut = 38;
   const softCut = 28;
+  const alpha = new Uint8ClampedArray(w * h);
 
-  for (let i = 0; i < d.length; i += 4) {
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     const dr = d[i] - bg.r;
     const dg = d[i + 1] - bg.g;
     const db = d[i + 2] - bg.b;
@@ -82,10 +105,20 @@ function stripProductBackground(sourceImg) {
     const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
 
     if (dist < hardCut || lum > 238) {
-      d[i + 3] = 0;
+      alpha[p] = 0;
     } else if (dist < hardCut + softCut) {
-      d[i + 3] = Math.round(((dist - hardCut) / softCut) * 255);
+      alpha[p] = Math.round(((dist - hardCut) / softCut) * 255);
+    } else {
+      alpha[p] = 255;
     }
+  }
+
+  // Feather the cutout edge spatially (not just in color-distance space) so
+  // it blends into the video instead of showing a hard, jagged silhouette —
+  // a big part of why the shoe looked pasted-on rather than worn.
+  const feathered = boxBlurAlpha(alpha, w, h, 1);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    d[i + 3] = feathered[p];
   }
 
   ctx.putImageData(imgData, 0, 0);
@@ -93,6 +126,26 @@ function stripProductBackground(sourceImg) {
 }
 
 const DEFAULT_HEIGHT_CAL_FACTOR = 170 / 0.50; // ~340, calibrated for typical laptop framing
+
+// Normalized body span shrinks/grows with distance from the camera, not just
+// with real height, so a factor calibrated at one distance is systematically
+// wrong at another. We pin the "ready to scan" distance to the span the
+// factor was actually calibrated at (or this default) and guide/reject
+// outside a tolerance band instead of accepting any framing that fits.
+const DEFAULT_TARGET_SPAN = 0.50;
+const CAPTURE_SPAN_TOLERANCE = 0.08;  // ±8% — samples used for the final height
+const GUIDANCE_SPAN_TOLERANCE = 0.20; // ±20% — looser band for on-screen coaching
+
+function getTargetSpan() {
+  const stored = parseFloat(localStorage.getItem('heightCalSpan'));
+  return (stored > 0.2 && stored < 1) ? stored : DEFAULT_TARGET_SPAN;
+}
+
+// Approximate correction for using the nose (not an actual head-top landmark)
+// as the top-of-body reference — nose-to-crown is roughly this fraction of
+// total height for an adult. Only applied to the uncalibrated default factor;
+// a personal calibration already absorbs this into the user's own factor.
+const HEAD_CROWN_CORRECTION = 1.015;
 
 function getBodySpan(landmarks) {
   if (!landmarks) return 0;
@@ -112,8 +165,17 @@ function estimateHeightFromLandmarks(landmarks) {
   const span = getBodySpan(landmarks);
   if (span < 0.28) return null;
 
-  const factor = parseFloat(localStorage.getItem('heightCalFactor')) || DEFAULT_HEIGHT_CAL_FACTOR;
-  const heightCm = span * factor;
+  // Reject frames taken at a meaningfully different distance than the one the
+  // active factor was calibrated at — normalized span scales with camera
+  // distance as well as height, so using the factor off-distance produces a
+  // systematically wrong number instead of just a noisy-but-right one.
+  const targetSpan = getTargetSpan();
+  if (Math.abs(span - targetSpan) / targetSpan > CAPTURE_SPAN_TOLERANCE) return null;
+
+  const storedFactor = parseFloat(localStorage.getItem('heightCalFactor'));
+  const heightCm = storedFactor
+    ? span * storedFactor
+    : span * DEFAULT_HEIGHT_CAL_FACTOR * HEAD_CROWN_CORRECTION;
 
   if (heightCm < 90 || heightCm > 230) return null;
   return Math.round(heightCm * 10) / 10;
@@ -169,7 +231,7 @@ function isFullBodyVisible(landmarks) {
   return getBodySpan(landmarks) >= 0.28;
 }
 
-function analyzeBodyFrame(landmarks) {
+function analyzeBodyFrame(landmarks, targetSpan = DEFAULT_TARGET_SPAN) {
   if (!landmarks) {
     return { percent: 0, level: 'none', message: 'Detecting body… stand in front of the camera' };
   }
@@ -204,31 +266,27 @@ function analyzeBodyFrame(landmarks) {
     };
   }
 
-  // Band kept achievable on a normal webcam: fitting head-to-feet usually
-  // means standing fairly far back. Accuracy comes from the calibration step
-  // and outlier-rejected median, not from forcing a hard-to-hit distance.
-  if (span > 0.85) {
-    return {
-      percent: 35,
-      level: 'close',
-      message: 'Too close — step back so your head and feet stay in frame'
-    };
+  // The "ready" zone is locked to the distance the active height factor was
+  // calibrated at (targetSpan), not a wide range — normalized span scales
+  // with camera distance, so accepting a broad range means the same factor
+  // gets applied at the wrong distance and produces a wrong height.
+  const readyLo = targetSpan * (1 - CAPTURE_SPAN_TOLERANCE);
+  const readyHi = targetSpan * (1 + CAPTURE_SPAN_TOLERANCE);
+  const farLo = targetSpan * (1 - GUIDANCE_SPAN_TOLERANCE);
+  const farHi = targetSpan * (1 + GUIDANCE_SPAN_TOLERANCE);
+
+  if (span > readyHi) {
+    if (span > farHi) {
+      return { percent: 25, level: 'close', message: 'Too close — step back to match your calibrated distance' };
+    }
+    return { percent: 70, level: 'almost', message: 'A touch too close — step back slightly, then hold still' };
   }
 
-  if (span < 0.30) {
-    return {
-      percent: 55,
-      level: 'far',
-      message: 'Move CLOSER — your body should fill more of the camera frame'
-    };
-  }
-
-  if (span < 0.38) {
-    return {
-      percent: 80,
-      level: 'almost',
-      message: 'Almost ready — take one small step closer, then hold still'
-    };
+  if (span < readyLo) {
+    if (span < farLo) {
+      return { percent: 40, level: 'far', message: 'Move CLOSER — step forward to match your calibrated distance' };
+    }
+    return { percent: 70, level: 'almost', message: 'A touch too far — step forward slightly, then hold still' };
   }
 
   return {
@@ -273,6 +331,9 @@ class CameraHeightMeasurer {
     this.stabilityRangeCm = 5;
     this.minSamples = 4;
     this.stuckSince = null;
+    // Smooths frame-to-frame landmark jitter before it reaches the capture
+    // stability logic — tuned low/slow since the user is meant to hold still.
+    this.heightFilter = new OneEuroFilter(1.0, 0.015);
 
     this.captureNowBtn?.addEventListener('click', () => this.captureHeight());
   }
@@ -330,8 +391,10 @@ class CameraHeightMeasurer {
         this.performAutoCapture(robustEstimate(agree));
       }
     } else {
-      this.stableFrameCount = 0;
-      this.setProgress(0);
+      // Decay instead of reset — one noisy frame among a mostly-good streak
+      // shouldn't throw away all the progress already made.
+      this.stableFrameCount = Math.max(0, this.stableFrameCount - 1);
+      this.setProgress(this.stableFrameCount / this.stableFramesNeeded);
     }
   }
 
@@ -387,6 +450,7 @@ class CameraHeightMeasurer {
       this.bodyDetected = false;
       this.stableFrameCount = 0;
       this.setProgress(0);
+      this.heightFilter.reset();
       const analysis = analyzeBodyFrame(null);
       this.setReadiness(analysis);
       if (!this.autoCaptured) this.setStatus(analysis.message, 'info');
@@ -395,12 +459,16 @@ class CameraHeightMeasurer {
       return;
     }
 
-    const analysis = analyzeBodyFrame(lm);
-    const est = estimateHeightFromLandmarks(lm);
+    const targetSpan = getTargetSpan();
+    const analysis = analyzeBodyFrame(lm, targetSpan);
+    const rawEst = estimateHeightFromLandmarks(lm);
 
-    if (est) {
+    if (rawEst) {
       this.bodyDetected = true;
       this.stuckSince = null;
+      // Smooth the per-frame estimate before it feeds the stability check —
+      // otherwise a single jittery frame can undo an otherwise-good streak.
+      const est = this.heightFilter.filter(rawEst, performance.now());
       this.recentEstimates.push(est);
       if (this.recentEstimates.length > 20) this.recentEstimates.shift();
       const live = robustEstimate(this.recentEstimates.slice(-6)) || est;
@@ -413,15 +481,18 @@ class CameraHeightMeasurer {
       }
     } else {
       this.bodyDetected = analysis.percent >= 80;
-      this.stableFrameCount = 0;
-      this.setProgress(0);
+      this.heightFilter.reset();
+      // Decay rather than reset — a single off-distance/occluded frame in an
+      // otherwise good streak shouldn't throw away all prior progress.
+      this.stableFrameCount = Math.max(0, this.stableFrameCount - 1);
+      this.setProgress(this.stableFrameCount / this.stableFramesNeeded);
       this.setLiveEstimate(null);
       if (this.captureNowBtn) this.captureNowBtn.disabled = true;
       if (!this.autoCaptured) {
         this.setStatus(analysis.message, analysis.level === 'close' ? 'error' : 'info');
       }
       if (!this.stuckSince) this.stuckSince = Date.now();
-      else if (Date.now() - this.stuckSince > 8000) {
+      else if (Date.now() - this.stuckSince > 5000) {
         document.getElementById('manualHeightFallback')?.removeAttribute('hidden');
       }
       this.setReadiness(analysis);
@@ -442,6 +513,7 @@ class CameraHeightMeasurer {
       this.recentEstimates = [];
       this.stableFrameCount = 0;
       this.stuckSince = null;
+      this.heightFilter.reset();
       this.autoCaptured = false;
       this.measuredHeight = 0;
       if (this.capturedBadge) this.capturedBadge.hidden = true;
@@ -496,6 +568,7 @@ class CameraHeightMeasurer {
     this.recentEstimates = [];
     this.stableFrameCount = 0;
     this.stuckSince = null;
+    this.heightFilter.reset();
     if (this.capturedBadge) this.capturedBadge.hidden = true;
     document.getElementById('heightSection')?.classList.remove('captured');
     if (this.scanOverlay) this.scanOverlay.style.display = '';
@@ -604,7 +677,7 @@ class CameraHeightMeasurer {
       }
     }
 
-    const analysis = analyzeBodyFrame(this.lastLandmarks);
+    const analysis = analyzeBodyFrame(this.lastLandmarks, getTargetSpan());
     this.setStatus(analysis.message, 'error');
     return null;
   }
@@ -626,7 +699,11 @@ class CameraHeightMeasurer {
     if (realHeightCm >= 100 && realHeightCm <= 230 && span > 0.2) {
       const factor = realHeightCm / span;
       localStorage.setItem('heightCalFactor', factor.toFixed(2));
-      this.setStatus(`Camera calibrated to ${realHeightCm} cm — future scans will be accurate`, 'success');
+      // Remember the distance (span) calibration happened at too — the
+      // "ready to scan" zone locks to this so later scans apply the factor
+      // at the same distance it was derived for, not an arbitrary one.
+      localStorage.setItem('heightCalSpan', span.toFixed(3));
+      this.setStatus(`Camera calibrated to ${realHeightCm} cm — stand at this same distance for future scans`, 'success');
       return true;
     }
     return false;
@@ -732,7 +809,8 @@ class EnhancedVirtualTryOn {
       x: new OneEuroFilter(1.4, 0.03),
       y: new OneEuroFilter(1.4, 0.03),
       w: new OneEuroFilter(0.8, 0.01),
-      h: new OneEuroFilter(0.8, 0.01)
+      h: new OneEuroFilter(0.8, 0.01),
+      pitch: new OneEuroFilter(0.8, 0.01)
     };
 
     // Region tracker (optical-flow style) — lets the shoe follow a foot close-up
@@ -878,11 +956,15 @@ class EnhancedVirtualTryOn {
 
       canvas.className = 'try-on-shoe-overlay-canvas';
       canvas.draggable = false;
+      // Fade the real cutout in rather than popping it in over the sticker
+      // fallback — softens the visible swap between the two render paths.
+      canvas.style.opacity = '0';
       if (this.shoeImg && this.shoeImg.parentNode === this.shoeObject) {
         this.shoeObject.replaceChild(canvas, this.shoeImg);
       } else {
         this.shoeObject.appendChild(canvas);
       }
+      requestAnimationFrame(() => { canvas.style.opacity = '1'; });
       this.shoeCanvas = canvas;
       this.shoeImg = null;
     } catch (e) {
@@ -1300,7 +1382,19 @@ class EnhancedVirtualTryOn {
     const shoeW = Math.max(110 * scale, 90);
     const shoeH = Math.max(52 * scale, 44);
 
-    return { x: pos.x, y: pos.y, shoeW, shoeH, angle, tracked: true };
+    // Approximate foot pitch (toe pointing toward/away from the camera) from
+    // the relative depth of heel vs toe. MediaPipe's z is experimental/noisy,
+    // so this is clamped small and heavily smoothed downstream — enough to
+    // replace the old velocity-driven fake tilt with something tied to the
+    // foot's actual orientation instead of how fast it moved on screen.
+    let pitch = 0;
+    if (heel && toe && typeof heel.z === 'number' && typeof toe.z === 'number' &&
+        landmarkVisible(heel, visMin) && landmarkVisible(toe, visMin)) {
+      const dz = toe.z - heel.z;
+      pitch = Math.max(-14, Math.min(14, dz * 40));
+    }
+
+    return { x: pos.x, y: pos.y, shoeW, shoeH, angle, pitch, tracked: true };
   }
 
   pickBestFoot(landmarks) {
@@ -1337,10 +1431,11 @@ class EnhancedVirtualTryOn {
     const y = this.footFilters.y.filter(foot.y, t);
     const shoeW = this.footFilters.w.filter(foot.shoeW, t);
     const shoeH = this.footFilters.h.filter(foot.shoeH, t);
+    const pitch = this.footFilters.pitch.filter(foot.pitch || 0, t);
     const angle = this.smoothFoot
       ? smoothAngleDeg(this.smoothFoot.angle, foot.angle, 0.35)
       : foot.angle;
-    this.smoothFoot = { x, y, shoeW, shoeH, angle, tracked: true };
+    this.smoothFoot = { x, y, shoeW, shoeH, angle, pitch, tracked: true };
     return this.smoothFoot;
   }
 
@@ -1379,8 +1474,11 @@ class EnhancedVirtualTryOn {
     this.lastFoot = { ...foot };
 
     const speed = Math.min(Math.hypot(dx, dy), 26);
-    const tiltX = Math.max(-16, Math.min(16, -dy * 1.6));
-    const tiltY = Math.max(-14, Math.min(14, dx * 1.5));
+    // Pitch (toe up/down) now comes from the foot's actual pose depth, not
+    // from how fast it moved on screen — a moving-but-flat foot no longer
+    // fake-tilts. Movement still contributes a small roll/pop for liveliness.
+    const tiltX = foot.pitch || 0;
+    const tiltY = Math.max(-8, Math.min(8, dx * 0.8));
     const pop = 1 + Math.min(speed / 80, 0.08);
 
     this.shoeObject.style.left = `${foot.x - foot.shoeW / 2}px`;
