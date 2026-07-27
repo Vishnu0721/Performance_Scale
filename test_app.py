@@ -1,6 +1,7 @@
 """Full integration tests for Performance Scale."""
 import json
 import os
+import struct
 import sys
 import urllib.error
 import urllib.request
@@ -264,11 +265,100 @@ def test_static_assets():
         else:
             ok(rel)
     index = (BASE / "templates/index.html").read_text(encoding="utf-8")
-    for el in ["tryOnModal", "getRecommendations", "sportSelect", "tryOnSizeUp", "tryOnRotateLeft"]:
+    for el in ["tryOnModal", "getRecommendations", "sportSelect", "tryOnSizeUp", "tryOnRotateLeft", "tryOnOcclusionCanvas"]:
         if el not in index:
             fail(f"index.html missing {el}")
         else:
             ok(f"index.html has {el}")
+
+    camera_js = (BASE / "static/js/camera.js").read_text(encoding="utf-8")
+    if "three@0.180.0" not in index:
+        fail("index.html missing pinned Three.js import map")
+    else:
+        ok("Three.js import map pinned")
+    if "@mediapipe/tasks-vision@0.10.21" not in index:
+        fail("index.html missing pinned MediaPipe Tasks Vision import map")
+    else:
+        ok("MediaPipe Tasks Vision import map pinned")
+    if "import('three')" not in camera_js or "GLTFLoader" not in camera_js:
+        fail("camera.js missing Three.js GLB loading path")
+    else:
+        ok("camera.js has GLB loading path")
+    for marker in (
+        "PoseLandmarker",
+        "detectForVideo",
+        "landmarkConfident",
+        "captureCloseupTemplate",
+        "closeupTrackStep",
+        "trackMode",
+        "updateFootComposite",
+        "buildFootErasePath",
+        "buildAnkleOcclusionPath",
+        "captureSegmentationMask",
+        "outputSegmentationMasks: true",
+        "RoomEnvironment",
+        "PMREMGenerator",
+        "sampleCameraLighting",
+        "syncArLighting",
+        "envMapIntensity",
+        "AR_QUALITY",
+        "updateQualityMetrics",
+        "arQualityPassed",
+        "MIN_FPS: 24",
+        "MAX_JITTER_PX: 5",
+        "REACQUIRE_TARGET_MS: 500",
+    ):
+        if marker not in camera_js:
+            fail(f"camera.js missing Phase 2/3/4/5 marker: {marker}")
+        else:
+            ok(f"Phase 2/3/4/5 marker: {marker}")
+    if "try-on-occlusion-canvas" not in (BASE / "static/css/style.css").read_text(encoding="utf-8"):
+        fail("style.css missing occlusion canvas styles")
+    else:
+        ok("occlusion canvas CSS present")
+
+    sports = ("running", "tennis", "football", "cricket", "basketball")
+    for sport in sports:
+        model = BASE / f"static/models/ar/{sport}-prototype.glb"
+        if not model.exists():
+            fail(f"missing Phase 1 model: {model.relative_to(BASE)}")
+            continue
+        raw = model.read_bytes()
+        if len(raw) < 20 or raw[:4] != b"glTF":
+            fail(f"{sport} prototype is not a GLB")
+            continue
+        version, declared_length = struct.unpack("<II", raw[4:12])
+        if version != 2 or declared_length != len(raw):
+            fail(f"{sport} prototype has invalid GLB header")
+            continue
+        if f"{sport}-prototype.glb" not in camera_js:
+            fail(f"camera.js missing {sport} prototype mapping")
+            continue
+        ok(f"{sport} Phase 1 GLB ({len(raw)} bytes)")
+
+
+def test_phase5_quality_unit():
+    print("\n=== Phase 5 AR quality (node) ===")
+    import subprocess
+    script = BASE / "test_ar_quality.mjs"
+    if not script.exists():
+        fail("test_ar_quality.mjs missing")
+        return
+    try:
+        proc = subprocess.run(
+            ["node", str(script)],
+            cwd=str(BASE),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except Exception as e:
+        fail(f"node quality test failed to run: {e}")
+        return
+    if proc.returncode != 0:
+        fail(f"test_ar_quality.mjs failed: {proc.stderr or proc.stdout}")
+    else:
+        ok("test_ar_quality.mjs")
 
 
 def main():
@@ -276,6 +366,7 @@ def main():
     test_shoes_json()
     test_app_module()
     test_static_assets()
+    test_phase5_quality_unit()
     base = os.environ.get("TEST_BASE_URL", "http://127.0.0.1:5001")
     test_http(base)
     print(f"\n{'='*50}")

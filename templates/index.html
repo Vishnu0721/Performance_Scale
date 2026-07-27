@@ -5,7 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
   <title>PERFORMANCE SCALE | Adidas Shoe Fitting</title>
 
-  <!-- MediaPipe Pose Detection for Virtual Try-On -->
+  <!-- Pinned Three.js + MediaPipe Tasks Vision for Phase 1/2 AR -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+        "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs"
+      }
+    }
+  </script>
+
+  <!-- Legacy MediaPipe Pose kept for height measurement on biometrics page -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
@@ -74,6 +85,7 @@
           <video class="try-on-video" id="tryOnVideo" autoplay playsinline></video>
           <canvas class="try-on-canvas" id="tryOnCanvas"></canvas>
           <div class="try-on-shoe-overlay-container" id="tryOnShoeOverlayContainer"></div>
+          <canvas class="try-on-occlusion-canvas" id="tryOnOcclusionCanvas"></canvas>
         </div>
         
         <div id="tryOnCameraError" class="try-on-error-banner" hidden>
@@ -85,7 +97,7 @@
 
         <div class="try-on-instructions">
           <span class="material-icons-round" style="font-size: 1.6rem; vertical-align: middle;">info</span>
-<strong>Drag the shoe onto your foot</strong> — it then locks on and follows your foot as it moves (works even for close-ups). Use <strong>Bigger/Smaller</strong> (or mouse wheel) to match size and <strong>Rotate</strong> to align direction. Showing your whole leg up to the knee also enables automatic pose tracking. <br><strong>Best results:</strong> steady, well-lit foot against a contrasting background; drag once to place, then move your foot slowly.
+<strong>Phase 5 gates:</strong> live status shows FPS / jitter / reacquire. Target ≥24 FPS and ≤5px jitter; tracking aims to reacquire within ~500ms. Perf mode auto-engages if FPS drops. Pose lock + erase/occlusion + PBR still apply. <br><strong>Best results:</strong> steady lighting, plain floor, whole foot in frame.
         </div>
         
         <div class="try-on-controls">

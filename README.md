@@ -21,8 +21,36 @@ BMI/
   static/
     css/style.css
     js/app.js
+    js/camera.js
+    models/ar/          # Generic Phase 1 GLB prototypes for five sports
   templates/index.html
 ```
+
+## AR Try-On Phase 1–5
+
+**Phase 1 assets:** each sport loads an app-owned generic GLB prototype to
+validate Three.js loading, real-world dimensions, heel pivots, toe axes, and
+left/right mirroring. These are feasibility models, not exact Adidas products.
+
+**Phase 2 tracking:** try-on uses MediaPipe Tasks Vision PoseLandmarker
+(`@mediapipe/tasks-vision@0.10.21`) with confidence-gated ankle/heel/toe locks,
+world-landmark pitch/roll when available, and a close-up similarity tracker
+(translation + rotation + scale) as recovery when pose landmarks are weak.
+Manual drag is recovery-only.
+
+**Phase 3 compositing:** when tracking is locked, a foot-erase layer
+inpaints the real foot under the shoe (blur fill + landmark/footprint mask),
+and an occlusion canvas redraws the ankle/shin over the shoe collar. Pose
+segmentation masks refine occlusion edges when available.
+
+**Phase 4 rendering:** RoomEnvironment IBL + MeshStandard PBR materials,
+camera-matched exposure/key lights, WebGL yaw/pitch/roll (not CSS), dynamic
+render-buffer aspect, and a soft contact shadow under the sole.
+
+**Phase 5 acceptance gates:** runtime monitor for ≥24 FPS, ≤5px jitter, and
+~500ms reacquire. Adaptive perf mode skips heavy composite work when FPS dips;
+erase coverage is padded; quality PASS/WATCH is shown in the try-on status.
+Run `node test_ar_quality.mjs` for unit checks.
 
 ## Setup
 
