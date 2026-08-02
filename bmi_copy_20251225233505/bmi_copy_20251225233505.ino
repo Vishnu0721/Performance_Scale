@@ -13,7 +13,7 @@ HX711 scale;
 // ─── CONFIGURATION ──────────────────────────────────────────────
 const float SENSOR_HEIGHT_CM    = 180.0;        // ← Sensor mounted 180 cm above floor
 const float CALIBRATION_FACTOR  = -2050.0;      // ← VERY IMPORTANT - CHANGE TO YOUR REAL VALUE!
-const int   AVERAGE_READINGS    = 40;           // More readings = more stable weight
+const int   AVERAGE_READINGS    = 10;           // 40 was ~4s/loop — too slow for live UI
 const float DEAD_ZONE_KG        = 0.5;          // Ignore very small values (noise)
 const float MIN_VALID_HEIGHT    = 50.0;         // cm
 const float MAX_VALID_HEIGHT    = 220.0;        // cm
@@ -56,16 +56,20 @@ void loop() {
   long duration = pulseIn(ECHO_PIN, HIGH, 35000);  // ~6 meters max range
 
   float measuredDistance = 0.0;
+  bool echoOk = false;
   if (duration > 50 && duration < 30000) {
     measuredDistance = duration * 0.0343 / 2.0;
+    echoOk = true;
   }
 
-  // Calculate actual person's height
-  heightCm = SENSOR_HEIGHT_CM - measuredDistance;
-
-  // Filter invalid/unrealistic readings
-  if (heightCm < MIN_VALID_HEIGHT || heightCm > MAX_VALID_HEIGHT) {
+  // No valid echo → do NOT report mount height as a person (was: 180 - 0 = 180).
+  if (!echoOk) {
     heightCm = 0.0;
+  } else {
+    heightCm = SENSOR_HEIGHT_CM - measuredDistance;
+    if (heightCm < MIN_VALID_HEIGHT || heightCm > MAX_VALID_HEIGHT) {
+      heightCm = 0.0;
+    }
   }
 
   // ─── WEIGHT MEASUREMENT ───────────────────────────────────────

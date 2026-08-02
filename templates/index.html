@@ -86,6 +86,10 @@
           <canvas class="try-on-canvas" id="tryOnCanvas"></canvas>
           <div class="try-on-shoe-overlay-container" id="tryOnShoeOverlayContainer"></div>
           <canvas class="try-on-occlusion-canvas" id="tryOnOcclusionCanvas"></canvas>
+          <div class="try-on-foot-guide" id="tryOnFootGuide" aria-hidden="true">
+            <div class="try-on-foot-guide-frame"></div>
+            <p class="try-on-foot-guide-text">Point camera at <strong>one foot + lower leg</strong><br>Shoe appears only when locked</p>
+          </div>
         </div>
         
         <div id="tryOnCameraError" class="try-on-error-banner" hidden>
@@ -93,17 +97,21 @@
           <span class="try-on-error-text"></span>
         </div>
 
-        <p id="tryOnArStatus" class="try-on-ar-status">Point the camera at your foot and lower leg — the shoe appears in the preview</p>
+        <p id="tryOnArStatus" class="try-on-ar-status">Use rear camera · point at foot + lower leg — shoe appears when locked</p>
 
         <div class="try-on-instructions">
           <span class="material-icons-round" style="font-size: 1.6rem; vertical-align: middle;">info</span>
-<strong>Phase 5 gates:</strong> live status shows FPS / jitter / reacquire. Target ≥24 FPS and ≤5px jitter; tracking aims to reacquire within ~500ms. Perf mode auto-engages if FPS drops. Pose lock + erase/occlusion + PBR still apply. <br><strong>Best results:</strong> steady lighting, plain floor, whole foot in frame.
+<strong>AR tip:</strong> shoe stays sharp (foot-erase blur is off). Each SKU tints the generic 3D shape from its product photo — not a licensed Adidas mesh. <br><strong>Best results:</strong> whole foot + ankle in frame, steady light, plain floor.
         </div>
         
         <div class="try-on-controls">
           <button type="button" class="try-on-control-btn" id="tryOnCameraToggle">
             <span class="material-icons-round">videocam_off</span>
             Turn Camera Off
+          </button>
+          <button type="button" class="try-on-control-btn" id="tryOnFacingToggle" title="Switch front/rear camera">
+            <span class="material-icons-round">cameraswitch</span>
+            Rear Camera
           </button>
           <button type="button" class="try-on-control-btn" id="tryOnMirrorToggle">
             <span class="material-icons-round">flip</span>
@@ -177,8 +185,8 @@
       <div class="biometrics-header">
         <div>
           <h2 class="text-headline-1">Your Biometrics</h2>
-          <p class="text-body-large text-tertiary" style="margin-top: var(--spacing-xs);">
-            Height from camera • Weight entered manually
+          <p class="text-body-large text-tertiary" style="margin-top: var(--spacing-xs);" id="bioSourceLabel">
+            Live Arduino scale when connected • or Measure / Update
           </p>
         </div>
         <a href="/biometrics" class="bio-setup-btn" id="measureBiometricsBtn">
@@ -220,7 +228,7 @@
 
       <p class="bio-setup-hint" id="bioSetupHint">
         <span class="material-icons-round">info</span>
-        No biometric profile yet. Click <strong>Measure / Update</strong> to set up height and weight.
+        <span id="bioSetupHintText">Stand on the Arduino scale for live readings, or click <strong>Measure / Update</strong>.</span>
       </p>
 
       <div class="biometric-controls compact-controls">
@@ -477,7 +485,7 @@
     </section>
   </div>
 
-  <script src="{{ url_for('static', filename='js/camera.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/camera.js') }}?v=20260729a"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v=20260728b"></script>
 </body>
 </html>

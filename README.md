@@ -62,7 +62,12 @@ pip install -r requirements.txt
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SERIAL_PORT` | `COM3` | Arduino serial port |
+| `SERIAL_PORT` | auto (Arduino) | Arduino serial port; leave unset to auto-detect |
+
+**AR try-on (Phases A–C):** rear camera preferred, shoe hidden until foot lock,
+shoe-shaped generic GLB prototypes, heel→toe landmark scale + padded erase.
+Hard-refresh after updates. Not a licensed Adidas product model / not physical fit.
+
 | `SERIAL_BAUD` | `9600` | Baud rate |
 | `FLASK_HOST` | `0.0.0.0` | Server bind address |
 | `FLASK_PORT` | `5000` | Server port |

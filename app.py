@@ -15,12 +15,46 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", BASE_DIR / "data" / "performance_scale.db"))
 SHOES_PATH = BASE_DIR / "shoes.json"
 
-SERIAL_PORT = os.environ.get("SERIAL_PORT", "COM3")
+SERIAL_PORT_ENV = os.environ.get("SERIAL_PORT", "").strip()
 BAUDRATE = int(os.environ.get("SERIAL_BAUD", "9600"))
 FLASK_HOST = os.environ.get("FLASK_HOST", "0.0.0.0")
 FLASK_PORT = int(os.environ.get("FLASK_PORT", "5000"))
 FLASK_DEBUG = os.environ.get("FLASK_DEBUG", "false").lower() in ("1", "true", "yes")
 MEASUREMENT_LOG_INTERVAL = float(os.environ.get("MEASUREMENT_LOG_INTERVAL", "30"))
+_last_good_port = None
+
+
+def detect_serial_port():
+    """Prefer SERIAL_PORT env, else Arduino USB, else last working port."""
+    global _last_good_port
+    if SERIAL_PORT_ENV:
+        return SERIAL_PORT_ENV
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        return _last_good_port or "COM4"
+    ports = list(list_ports.comports())
+    arduino, usb_serial, other = [], [], []
+    for p in ports:
+        blob = f"{p.description} {p.hwid}".lower()
+        if "arduino" in blob:
+            arduino.append(p.device)
+        elif any(k in blob for k in ("usb serial", "ch340", "ch9102", "cp210", "ftdi")):
+            usb_serial.append(p.device)
+        elif str(p.device).upper().startswith("COM"):
+            other.append(p.device)
+    for group in (arduino, usb_serial, other):
+        if group:
+            return group[0]
+    return _last_good_port or "COM4"
+
+
+SERIAL_PORT = detect_serial_port()
+
+# Must match SENSOR_HEIGHT_CM in the Arduino sketch. When the ultrasonic echo
+# fails, the sketch used to report height = mount height (distance 0) — treat
+# that empty-scale reading as invalid on the server too.
+SENSOR_MOUNT_CM = float(os.environ.get("SENSOR_MOUNT_CM", "180"))
 
 latest = {
     "height_cm": 0.0,
@@ -28,6 +62,8 @@ latest = {
     "timestamp": "No data yet",
     "status": f"Waiting for Arduino on {SERIAL_PORT}...",
     "connected": False,
+    "last_line": "",
+    "serial_port": SERIAL_PORT,
 }
 
 ser = None
@@ -188,38 +224,63 @@ def parse_line(line):
         return None, None
 
 
+def sanitize_measurement(height, weight):
+    """Drop known bogus empty-scale height (mount height with no weight)."""
+    if height is None or weight is None:
+        return height, weight
+    # Firmware no-echo bug: distance=0 → height == SENSOR_MOUNT_CM.
+    if abs(weight) < 0.5 and abs(height - SENSOR_MOUNT_CM) < 0.15:
+        return 0.0, 0.0
+    if height < 50 or height > 220:
+        height = 0.0
+    return height, weight
+
+
 def read_serial():
-    global ser, latest
+    global ser, latest, SERIAL_PORT, _last_good_port
 
     while True:
         try:
             with _serial_lock:
                 if ser is None or not ser.is_open:
+                    SERIAL_PORT = detect_serial_port()
+                    latest["status"] = f"Opening {SERIAL_PORT}..."
+                    latest["serial_port"] = SERIAL_PORT
                     ser = serial.Serial(SERIAL_PORT, BAUDRATE, timeout=1.5)
                     time.sleep(2.5)
-                    latest["status"] = "Connected"
+                    _last_good_port = SERIAL_PORT
+                    latest["status"] = f"Connected on {SERIAL_PORT}"
                     latest["connected"] = True
 
             if ser.in_waiting > 0:
                 line = ser.readline().decode("utf-8", errors="ignore").strip()
                 if not line:
                     continue
+                latest["last_line"] = line[:200]
+
+                # Skip boot banners; only parse measurement lines.
+                if "Height:" not in line and not line.startswith("{"):
+                    continue
 
                 height, weight = parse_line(line)
                 if height is not None and weight is not None:
+                    height, weight = sanitize_measurement(height, weight)
                     height = round(height, 1)
                     weight = round(weight, 1)
                     bmi, category = calculate_bmi(height, weight)
                     latest["height_cm"] = height
                     latest["weight_kg"] = weight
                     latest["timestamp"] = time.strftime("%Y-%m-%d %H:%M:%S")
-                    latest["status"] = "Receiving data"
+                    if abs(weight) < 0.5 and height <= 0:
+                        latest["status"] = f"Connected on {SERIAL_PORT} — stand under sensor / on scale"
+                    else:
+                        latest["status"] = f"Receiving data on {SERIAL_PORT}"
                     latest["connected"] = True
                     if bmi > 0:
                         log_measurement(height, weight, bmi, category)
 
         except serial.SerialException as e:
-            latest["status"] = f"Serial error: {e}"
+            latest["status"] = f"Serial error on {SERIAL_PORT}: {e}"
             latest["connected"] = False
             with _serial_lock:
                 if ser and ser.is_open:
@@ -565,11 +626,12 @@ def build_payload():
         "timestamp": latest["timestamp"],
         "status": latest["status"],
         "connected": latest["connected"],
+        "serial_port": latest.get("serial_port") or SERIAL_PORT,
+        "last_line": latest.get("last_line") or "",
     }
 
 
 init_db()
-threading.Thread(target=read_serial, daemon=True).start()
 
 
 @app.route("/")
@@ -726,6 +788,8 @@ def api_sports_profile():
 
 
 if __name__ == "__main__":
+    # Start serial reader only when launching the app (not on `import app`).
+    threading.Thread(target=read_serial, daemon=True).start()
     print("\n" + "=" * 70)
     print(" Performance Scale — Arduino BMI Monitor")
     print(f" Serial: {SERIAL_PORT} @ {BAUDRATE} baud")

@@ -307,15 +307,28 @@ def test_static_assets():
         "MIN_FPS: 24",
         "MAX_JITTER_PX: 5",
         "REACQUIRE_TARGET_MS: 500",
+        "facingMode",
+        "userPlaced",
+        "setFootGuideVisible",
+        "footPx * 1.18",
+        "heelFrac",
     ):
         if marker not in camera_js:
             fail(f"camera.js missing Phase 2/3/4/5 marker: {marker}")
         else:
             ok(f"Phase 2/3/4/5 marker: {marker}")
+    if "tryOnFacingToggle" not in index or "tryOnFootGuide" not in index:
+        fail("index.html missing Phase A facing toggle / foot guide")
+    else:
+        ok("Phase A facing toggle + foot guide")
     if "try-on-occlusion-canvas" not in (BASE / "static/css/style.css").read_text(encoding="utf-8"):
         fail("style.css missing occlusion canvas styles")
     else:
         ok("occlusion canvas CSS present")
+    if "try-on-foot-guide" not in (BASE / "static/css/style.css").read_text(encoding="utf-8"):
+        fail("style.css missing foot guide styles")
+    else:
+        ok("foot guide CSS present")
 
     sports = ("running", "tennis", "football", "cricket", "basketball")
     for sport in sports:

@@ -63,6 +63,7 @@
        this.bmi = liveData.bmi;
        this.category = liveData.category;
        this.timestamp = new Date().toISOString();
+       this.source = 'arduino';
        return true;
      }
      return false;
@@ -464,31 +465,96 @@ function displayRecommendations(recommendations) {
   setTimeout(() => animateMatchPercentages(recommendations), 400);
 }
 
-function renderBiometricSummary() {
+function renderBiometricSummary(live = null) {
   const hint = document.getElementById('bioSetupHint');
+  const hintText = document.getElementById('bioSetupHintText');
+  const sourceLabel = document.getElementById('bioSourceLabel');
   const hEl = document.getElementById('heightValue');
   const wEl = document.getElementById('weightValue');
   const bmiEl = document.getElementById('bmi');
   const catEl = document.getElementById('category');
   if (!hEl) return;
 
-  if (savedBiometricProfile.isValid()) {
-    hEl.textContent = savedBiometricProfile.height.toFixed(1);
-    if (wEl) wEl.textContent = savedBiometricProfile.weight.toFixed(1);
-    if (bmiEl) bmiEl.textContent = savedBiometricProfile.bmi.toFixed(1);
-    if (catEl) {
-      catEl.textContent = savedBiometricProfile.category;
-      const map = {
-        UNDERWEIGHT: 'category-underweight',
-        NORMAL: 'category-normal',
-        OVERWEIGHT: 'category-overweight',
-        OBESE: 'category-obese'
-      };
-      catEl.className = 'biometric-category ' + (map[savedBiometricProfile.category] || '');
+  const connected = !!(live && live.connected);
+  // When Arduino is connected, prefer live numbers even if weight is still 0
+  // (empty scale) so the UI proves the link is alive.
+  let height;
+  let weight;
+  let bmi;
+  let category;
+  if (connected && live) {
+    height = Number(live.height) || 0;
+    weight = Number(live.weight) || 0;
+    bmi = Number(live.bmi) || 0;
+    category = live.category || 'NO DATA';
+  } else {
+    height = savedBiometricProfile.height || 0;
+    weight = savedBiometricProfile.weight || 0;
+    bmi = savedBiometricProfile.bmi || 0;
+    category = savedBiometricProfile.category || 'NO DATA';
+  }
+
+  hEl.textContent = height > 0 ? Number(height).toFixed(1) : (connected ? '0.0' : '—');
+  if (wEl) wEl.textContent = (connected || weight > 0) ? Number(weight).toFixed(1) : '—';
+  if (bmiEl) bmiEl.textContent = bmi > 0 ? Number(bmi).toFixed(1) : (connected ? '—' : '—');
+  if (catEl) {
+    catEl.textContent = category || 'NO DATA';
+    const map = {
+      UNDERWEIGHT: 'category-underweight',
+      NORMAL: 'category-normal',
+      OVERWEIGHT: 'category-overweight',
+      OBESE: 'category-obese'
+    };
+    catEl.className = 'biometric-category ' + (map[category] || '');
+  }
+
+  if (sourceLabel) {
+    if (connected) {
+      const port = live.serial_port ? ` (${live.serial_port})` : '';
+      sourceLabel.textContent = `Live Arduino${port} · ${live.status || 'connected'}`;
+    } else if (savedBiometricProfile.isValid()) {
+      sourceLabel.textContent = 'Saved profile · Measure / Update or connect Arduino for live';
+    } else {
+      sourceLabel.textContent = 'Live Arduino scale when connected • or Measure / Update';
     }
-    if (hint) hint.style.display = 'none';
-  } else if (hint) {
-    hint.style.display = 'flex';
+  }
+
+  if (hint) {
+    const ready = height > 0 && weight > 5;
+    if (ready) {
+      hint.style.display = 'none';
+    } else {
+      hint.style.display = 'flex';
+      if (hintText) {
+        if (live && !live.connected) {
+          hintText.innerHTML = `Arduino not connected (${live.status || 'waiting'}). Replug USB and restart the app.`;
+        } else if (connected && weight <= 0 && height <= 0) {
+          hintText.innerHTML = 'Arduino linked — stand under the ultrasonic sensor <em>and</em> on the load cell. Raw: <code>' +
+            (live.last_line || 'waiting…') + '</code>';
+        } else if (connected && weight <= 0) {
+          hintText.innerHTML = 'Height updating; weight is 0 — stand on the scale (check HX711 wiring/calibration if it never moves).';
+        } else if (connected && height <= 0) {
+          hintText.innerHTML = 'Weight updating; height is 0 — stand under the HC-SR04 (check TRIG/ECHO pins 9/10).';
+        } else {
+          hintText.innerHTML = 'Stand on the Arduino scale for live readings, or click <strong>Measure / Update</strong>.';
+        }
+      }
+    }
+  }
+}
+
+async function pollLiveArduino() {
+  try {
+    const res = await fetch('/data', { cache: 'no-store' });
+    if (!res.ok) return;
+    const live = await res.json();
+    if (live.connected && live.height > 50 && live.weight > 5) {
+      savedBiometricProfile.updateFromLiveData(live);
+      savedBiometricProfile.saveToStorage();
+    }
+    renderBiometricSummary(live);
+  } catch (_) {
+    /* keep last UI */
   }
 }
 
@@ -497,6 +563,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const sportsProfileManager = new SportsProfileManager();
 
   renderBiometricSummary();
+  pollLiveArduino();
+  setInterval(pollLiveArduino, 1500);
   if (savedBiometricProfile.isValid()) {
     biometricManager.displaySavedProfile();
   }

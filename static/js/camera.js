@@ -22,7 +22,7 @@ const AR_QUALITY = Object.freeze({
   POSE_HOLD_MS: 500,
   LOST_FRAMES_BEFORE_DROP: 4,
   COAST_FRAMES: 6,
-  ERASE_PAD: 1.14,
+  ERASE_PAD: 1.2,
   FPS_SAMPLE: 30,
   JITTER_SAMPLE: 12
 });
@@ -916,6 +916,7 @@ class EnhancedVirtualTryOn {
     this.statusEl = document.getElementById('tryOnArStatus');
     this.closeBtn = document.getElementById('tryOnCloseBtn');
     this.cameraToggle = document.getElementById('tryOnCameraToggle');
+    this.facingToggle = document.getElementById('tryOnFacingToggle');
     this.mirrorToggle = document.getElementById('tryOnMirrorToggle');
     this.poseToggle = document.getElementById('tryOnPoseToggle');
     this.footToggle = document.getElementById('tryOnFootToggle');
@@ -924,10 +925,14 @@ class EnhancedVirtualTryOn {
     this.rotateLeftBtn = document.getElementById('tryOnRotateLeft');
     this.rotateRightBtn = document.getElementById('tryOnRotateRight');
     this.errorEl = document.getElementById('tryOnCameraError');
+    this.footGuideEl = document.getElementById('tryOnFootGuide');
 
     this.stream = null;
     this.isCameraOn = false;
-    this.isMirrored = true;
+    // Phase A: rear camera for feet by default; no mirror on environment cam.
+    this.facingMode = 'environment';
+    this.isMirrored = false;
+    this.userPlaced = false; // recovery overlay only after intentional drag
     this.showPose = false;
     this.shoeOnFoot = 'right';
     this.currentShoe = null;
@@ -1017,6 +1022,9 @@ class EnhancedVirtualTryOn {
     this.closeupLostFrames = 0;
     this.lastSegMask = null;
     this.compositeEnabled = true;
+    // Foot-erase blur made the locked shoe look fully smeared. Keep occlusion
+    // only; erase stays off unless explicitly enabled later.
+    this.footEraseEnabled = false;
     this._blurCanvas = document.createElement('canvas');
     this._maskCanvas = document.createElement('canvas');
     this._blurCtx = this._blurCanvas.getContext('2d', { willReadFrequently: false });
@@ -1032,6 +1040,7 @@ class EnhancedVirtualTryOn {
     this.closeBtn?.addEventListener('click', () => this.close());
     this.modal?.addEventListener('click', (e) => { if (e.target === this.modal) this.close(); });
     this.cameraToggle?.addEventListener('click', () => this.toggleCamera());
+    this.facingToggle?.addEventListener('click', () => this.toggleFacingMode());
     this.mirrorToggle?.addEventListener('click', () => this.toggleMirror());
     this.poseToggle?.addEventListener('click', () => this.togglePose());
     this.footToggle?.addEventListener('click', () => this.toggleFoot());
@@ -1041,6 +1050,7 @@ class EnhancedVirtualTryOn {
     this.rotateRightBtn?.addEventListener('click', () => this.adjustAngle(15));
     window.addEventListener('resize', () => this.handleResize());
     this.setupManualDrag();
+    this.updateFacingToggleLabel();
   }
 
   setArStatus(msg) {
@@ -1082,6 +1092,7 @@ class EnhancedVirtualTryOn {
     this.isDragging = false;
     this.manualScale = 1;
     this.manualAngle = 0;
+    this.userPlaced = false;
     this.shoeSpriteReady = false;
     this.arModelReady = false;
     this.arMetadata = AR_SPORT_PROTOTYPES[String(shoe?.sport || '').toLowerCase()] || null;
@@ -1113,7 +1124,9 @@ class EnhancedVirtualTryOn {
     this.updateShoeInfo(shoe);
     this.modal?.classList.add('show');
     this.hideError();
-    this.setArStatus('Starting Phase 5 gated try-on — targeting ≥24 FPS and ≤5px jitter…');
+    this.setFootGuideVisible(true);
+    this.clearCompositeLayers();
+    this.setArStatus('Point camera at foot + lower leg — shoe appears sharp when locked');
     try {
       await this.ensurePose();
       if (openToken !== this.arLoadToken || !this.modal?.classList.contains('show')) return;
@@ -1220,6 +1233,83 @@ class EnhancedVirtualTryOn {
     }
   }
 
+  async sampleProductTint(imageUrl) {
+    // Pull a dominant non-background color from the catalog photo so each SKU
+    // gets a distinct prototype tint (sport GLBs alone all looked like one orange shoe).
+    const fallback = { r: 0.55, g: 0.55, b: 0.58 };
+    if (!imageUrl) return fallback;
+    try {
+      const img = await loadCorsImage(imageUrl);
+      const c = document.createElement('canvas');
+      c.width = 48;
+      c.height = 48;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, 48, 48);
+      const data = ctx.getImageData(0, 0, 48, 48).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < data.length; i += 16) {
+        const rr = data[i], gg = data[i + 1], bb = data[i + 2], aa = data[i + 3];
+        if (aa < 200) continue;
+        const max = Math.max(rr, gg, bb);
+        const min = Math.min(rr, gg, bb);
+        const lum = (0.2126 * rr + 0.7152 * gg + 0.0722 * bb) / 255;
+        // Skip near-white product backgrounds and near-black soles.
+        if (lum > 0.88 || lum < 0.12) continue;
+        if (max - min < 18 && lum > 0.75) continue;
+        r += rr; g += gg; b += bb; n++;
+      }
+      if (n < 8) return fallback;
+      return { r: (r / n) / 255, g: (g / n) / 255, b: (b / n) / 255 };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  applyProductTintToModel(THREE, model, tint) {
+    if (!model || !tint) return;
+    const upper = new THREE.Color(tint.r, tint.g, tint.b);
+    const sole = new THREE.Color(0.12, 0.12, 0.13);
+    const midsole = new THREE.Color(0.92, 0.92, 0.93);
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const minY = bounds.min.y;
+    const sizeY = Math.max(0.001, bounds.max.y - bounds.min.y);
+
+    model.traverse((node) => {
+      if (!node.isMesh) return;
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      // Classify by mesh height center: sole / midsole / upper.
+      node.geometry?.computeBoundingBox?.();
+      const bb = node.geometry?.boundingBox;
+      let role = 'upper';
+      if (bb) {
+        const cy = (bb.min.y + bb.max.y) * 0.5;
+        const t = (cy - minY) / sizeY;
+        if (t < 0.22) role = 'sole';
+        else if (t < 0.42) role = 'midsole';
+      }
+      mats.forEach((mat, idx) => {
+        if (!mat) return;
+        const std = mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial
+          ? mat
+          : new THREE.MeshStandardMaterial();
+        if (std !== mat) {
+          if (Array.isArray(node.material)) node.material[idx] = std;
+          else node.material = std;
+        }
+        std.vertexColors = false;
+        if (role === 'sole') std.color.copy(sole);
+        else if (role === 'midsole') std.color.copy(midsole);
+        else std.color.copy(upper);
+        std.roughness = role === 'sole' ? 0.85 : 0.55;
+        std.metalness = 0.06;
+        std.envMapIntensity = 0.85;
+        std.side = THREE.DoubleSide;
+        std.needsUpdate = true;
+      });
+    });
+  }
+
   async loadArPrototype() {
     const metadata = this.arMetadata;
     const targetShoe = this.currentShoe?.name;
@@ -1228,14 +1318,21 @@ class EnhancedVirtualTryOn {
 
     try {
       const { THREE, GLTFLoader, RoomEnvironment } = await loadThreeArBundle();
-      const gltf = await new GLTFLoader().loadAsync(metadata.modelUrl);
+      // Bust CDN/browser/Three cache so switching SKUs reloads a fresh scene graph.
+      if (THREE.Cache?.clear) THREE.Cache.clear();
+      const sport = String(this.currentShoe?.sport || 'sport').toLowerCase();
+      const bust = encodeURIComponent(`${sport}-${targetShoe}-v3`);
+      const modelUrl = `${metadata.modelUrl}?v=${bust}`;
+      const tintPromise = this.sampleProductTint(this.resolveShoeImage(this.currentShoe) || this.currentShoe?.image);
+      const gltf = await new GLTFLoader().loadAsync(modelUrl);
+      const tint = await tintPromise;
       if (token !== this.arLoadToken || this.currentShoe?.name !== targetShoe) return;
 
       this.disposeArRenderer();
 
       const canvas = document.createElement('canvas');
       canvas.className = 'try-on-shoe-webgl';
-      canvas.setAttribute('aria-label', `${this.currentShoe.name} Phase 4 PBR ${this.currentShoe.sport} prototype`);
+      canvas.setAttribute('aria-label', `${this.currentShoe.name} AR prototype`);
 
       const renderer = new THREE.WebGLRenderer({
         canvas,
@@ -1254,7 +1351,6 @@ class EnhancedVirtualTryOn {
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
       const scene = new THREE.Scene();
-      // Phase 4: RoomEnvironment IBL for real PBR reflections on materials.
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
       scene.environment = envTarget.texture;
@@ -1267,7 +1363,6 @@ class EnhancedVirtualTryOn {
       const sourceBounds = new THREE.Box3().setFromObject(model);
       const sourceSize = sourceBounds.getSize(new THREE.Vector3());
       const sourceCenter = sourceBounds.getCenter(new THREE.Vector3());
-      // Place heel near origin so pitch rotates around the contact area.
       const heelPivotX = sourceBounds.min.x + sourceSize.x * 0.12;
       model.position.set(-heelPivotX, -sourceBounds.min.y, -sourceCenter.z);
       root.add(model);
@@ -1275,8 +1370,6 @@ class EnhancedVirtualTryOn {
 
       const maxDim = Math.max(sourceSize.x, sourceSize.y, sourceSize.z, 0.1);
       camera.filmGauge = 35;
-      // Frame the shoe so its length fills most of the render box (fit-to-view),
-      // instead of a fixed distance that left the shoe tiny in the frame.
       this.frameArCamera(camera, sourceSize);
 
       const hemi = new THREE.HemisphereLight(0xf5f7ff, 0x2a2a30, 0.55);
@@ -1298,46 +1391,23 @@ class EnhancedVirtualTryOn {
       fill.position.set(-maxDim * 1.2, maxDim * 0.8, maxDim * 0.6);
       scene.add(fill);
 
+      // Per-SKU color from catalog photo (not the shared orange cricket prototype look).
+      this.applyProductTintToModel(THREE, model, tint);
+
       model.traverse((node) => {
         if (!node.isMesh) return;
         node.castShadow = true;
         node.receiveShadow = true;
-        const mats = Array.isArray(node.material) ? node.material : [node.material];
-        mats.forEach((mat) => {
-          if (!mat) return;
-          // Promote plain materials to PBR-friendly standards when needed.
-          if (!mat.isMeshStandardMaterial && !mat.isMeshPhysicalMaterial) {
-            const std = new THREE.MeshStandardMaterial({
-              color: mat.color ? mat.color.clone() : new THREE.Color(0x888888),
-              map: mat.map || null,
-              transparent: !!mat.transparent,
-              opacity: mat.opacity ?? 1,
-              side: mat.side ?? THREE.FrontSide,
-              vertexColors: !!mat.vertexColors
-            });
-            if (Array.isArray(node.material)) {
-              node.material[node.material.indexOf(mat)] = std;
-            } else {
-              node.material = std;
-            }
-            mat = std;
-          }
-          mat.roughness = Math.min(0.92, Math.max(0.28, mat.roughness ?? 0.55));
-          mat.metalness = Math.min(0.35, Math.max(0.02, mat.metalness ?? 0.08));
-          mat.envMapIntensity = 0.9;
-          mat.needsUpdate = true;
-        });
       });
 
-      // Soft contact shadow plane under the sole (Phase 4).
       const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(maxDim * 2.4, maxDim * 1.4),
-        new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.34 })
+        new THREE.PlaneGeometry(maxDim * 2.0, maxDim * 1.15),
+        new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.28 })
       );
       ground.rotation.x = -Math.PI / 2;
       ground.position.y = 0.001;
       ground.receiveShadow = true;
-      scene.add(ground);
+      root.add(ground);
 
       this.arRenderer = renderer;
       this.arScene = scene;
@@ -1354,6 +1424,7 @@ class EnhancedVirtualTryOn {
       this.arMaxDim = maxDim;
       this.arSourceSize = sourceSize;
       this.arModelReady = true;
+      this.arProductTint = tint;
 
       if (this.shoeImg?.parentNode === this.shoeObject) this.shoeImg.remove();
       if (this.shoeCanvas?.parentNode === this.shoeObject) this.shoeCanvas.remove();
@@ -1364,11 +1435,15 @@ class EnhancedVirtualTryOn {
       this.shoeObject.appendChild(canvas);
       this.renderArPrototype();
       if (this.trackMode === 'pose' && this.smoothFoot) {
+        this.shoeObject.style.display = 'block';
         this.applyFootToShoe(this.smoothFoot);
+        this.setFootGuideVisible(false);
+        this.setArStatus(this.qualityStatus('Pose lock'));
       } else {
-        this.refreshManualPlacement();
+        this.shoeObject.style.display = 'none';
+        this.setFootGuideVisible(true);
+        this.setArStatus('3D ready — point camera at foot + lower leg to lock');
       }
-      this.setArStatus(`Phase 4 PBR ${this.currentShoe.sport} prototype — lighting follows your camera`);
     } catch (error) {
       console.warn('3D AR prototype unavailable; retaining 2D fallback.', error);
     }
@@ -1467,24 +1542,25 @@ class EnhancedVirtualTryOn {
 
     const pitch = foot?.pitch || 0;
     const roll = foot?.roll ?? 0;
-    const yaw = foot?.angle || 0;
-    // Phase 4: all orientation is applied in WebGL (not CSS), so lighting and
-    // contact shadows stay attached to the shoe as it turns.
+    // Phase A/C fix: do NOT apply large foot yaw in WebGL. A fixed framing camera
+    // was built for a side-view shoe; rotating ~90° (toes-up foot) spins the mesh
+    // out of the frustum and leaves only scraps + the shadow plane on screen.
+    // Yaw is applied via CSS on the overlay box instead (see applyFootToShoe).
     this.arModelRoot.rotation.set(
       pitch * (Math.PI / 180),
-      roll * (Math.PI / 180),
-      -yaw * (Math.PI / 180)
+      Math.max(-12, Math.min(12, roll)) * (Math.PI / 180),
+      0
     );
     const hand = this.shoeOnFoot === this.arMetadata?.canonicalFoot ? 1 : -1;
     this.arModelRoot.scale.set(1, 1, hand);
 
     if (this.arGround) {
-      this.arGround.rotation.z = -yaw * (Math.PI / 180);
+      // Keep ground under the sole in model space (no independent yaw).
+      this.arGround.rotation.set(-Math.PI / 2, 0, 0);
       this.arGround.material.opacity = Math.max(
-        0.14,
-        Math.min(0.4, 0.34 - Math.abs(pitch) * 0.008)
+        0.12,
+        Math.min(0.36, 0.3 - Math.abs(pitch) * 0.008)
       );
-      this.arGround.scale.set(1, 1 - Math.min(0.35, Math.abs(pitch) / 40), 1);
     }
 
     this.syncArLighting(false);
@@ -1542,15 +1618,34 @@ class EnhancedVirtualTryOn {
       <div class="try-on-shoe-details">
         <div class="try-on-shoe-name">${shoe.name}</div>
         <div class="try-on-shoe-brand">Adidas • ${shoe.sport}</div>
-        ${this.arMetadata ? '<div class="try-on-prototype-badge">Generic 3D feasibility model</div>' : ''}
+        ${this.arMetadata ? '<div class="try-on-prototype-badge">Generic shape · tinted from product photo</div>' : ''}
       </div>`;
   }
 
   async startCamera() {
     if (!this.video) throw new Error('Video element missing');
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
-    });
+    const ideal = this.facingMode === 'environment' ? 'environment' : 'user';
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+    } catch (firstErr) {
+      // Laptops often have no rear camera — fall back without breaking try-on.
+      const fallback = ideal === 'environment' ? 'user' : 'environment';
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: fallback }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        this.facingMode = fallback;
+        this.isMirrored = fallback === 'user';
+        this.updateFacingToggleLabel();
+        this.setArStatus(`Using ${fallback === 'user' ? 'front' : 'rear'} camera (other facing unavailable)`);
+      } catch (_) {
+        throw firstErr;
+      }
+    }
+    this.stream = stream;
     this.video.srcObject = this.stream;
     await this.video.play();
     this.isCameraOn = true;
@@ -1570,6 +1665,35 @@ class EnhancedVirtualTryOn {
   toggleCamera() {
     if (this.isCameraOn) this.stopCamera();
     else this.startCamera().catch(e => this.showError(e));
+  }
+
+  async toggleFacingMode() {
+    this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
+    this.isMirrored = this.facingMode === 'user';
+    this.updateFacingToggleLabel();
+    if (this.video) this.video.style.transform = this.isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
+    this.mirrorToggle?.classList.toggle('active', !this.isMirrored);
+    if (!this.isCameraOn) return;
+    this.stopCamera();
+    try {
+      await this.startCamera();
+    } catch (e) {
+      this.showError(e);
+    }
+  }
+
+  updateFacingToggleLabel() {
+    if (!this.facingToggle) return;
+    const rear = this.facingMode === 'environment';
+    this.facingToggle.classList.toggle('active', rear);
+    this.facingToggle.innerHTML =
+      `<span class="material-icons-round">cameraswitch</span> ${rear ? 'Rear Camera' : 'Front Camera'}`;
+  }
+
+  setFootGuideVisible(visible) {
+    if (!this.footGuideEl) return;
+    this.footGuideEl.classList.toggle('is-hidden', !visible);
+    this.footGuideEl.setAttribute('aria-hidden', visible ? 'false' : 'true');
   }
 
   toggleMirror() {
@@ -1624,17 +1748,12 @@ class EnhancedVirtualTryOn {
     const hasSprite = this.arModelReady || this.shoeCanvas || this.shoeImg;
     const trackingNow = poseLocked || closeupLocked;
 
-    // Recovery seed only — manual is not the primary path.
-    if (!poseLocked && !closeupLocked && !this.manualPlacement && hasSprite &&
-        this.openedAt && Date.now() - this.openedAt > 1800) {
-      const { w, h } = this.getOverlaySize();
-      this.manualPlacement = this.buildManualPlacement(w / 2, h * 0.62);
-      this.trackMode = 'recovery';
-    }
+    // Phase A: do NOT auto-seed a floating center shoe. Recovery only after user drag.
 
     if (poseLocked && this.smoothFoot && hasSprite) {
       this.shoeObject.style.display = 'block';
       this.shoeObject.classList.remove('manual-mode');
+      this.setFootGuideVisible(false);
       const tf = { ...this.smoothFoot };
       tf.shoeW *= this.manualScale;
       tf.shoeH = tf.shoeW / this.spriteAspect();
@@ -1645,6 +1764,7 @@ class EnhancedVirtualTryOn {
     } else if (closeupLocked && this.manualPlacement && hasSprite) {
       this.shoeObject.style.display = 'block';
       this.shoeObject.classList.remove('manual-mode');
+      this.setFootGuideVisible(false);
       if (!this.isDragging) this.closeupTrackStep();
       this.manualPlacement.shoeW = this.baseShoeW() * this.manualScale * (this.manualPlacement.trackScale || 1);
       this.manualPlacement.shoeH = this.manualPlacement.shoeW / this.spriteAspect();
@@ -1652,9 +1772,10 @@ class EnhancedVirtualTryOn {
       this.applyFootToShoe(this.manualPlacement);
       if (this.shouldRunComposite()) this.updateFootComposite(this.manualPlacement, this.lastLandmarks);
       this.setArStatus(this.qualityStatus('Close-up lock + composite'));
-    } else if ((this.manualPlacement || this.isDragging) && hasSprite) {
+    } else if (this.userPlaced && (this.manualPlacement || this.isDragging) && hasSprite) {
       this.shoeObject.style.display = 'block';
       this.shoeObject.classList.add('manual-mode');
+      this.setFootGuideVisible(false);
       this.trackMode = 'recovery';
       this.applyFootToShoe(this.manualPlacement);
       this.clearCompositeLayers();
@@ -1666,6 +1787,7 @@ class EnhancedVirtualTryOn {
       if (this.shoeObject) this.shoeObject.style.display = 'none';
       this.clearCompositeLayers();
       this.qualityMetrics.compositeActive = false;
+      this.setFootGuideVisible(true);
       this.setArStatus('Point camera at foot + lower leg for auto pose lock…');
     }
 
@@ -1779,6 +1901,10 @@ class EnhancedVirtualTryOn {
   }
 
   refreshManualPlacement() {
+    if (!this.userPlaced && this.trackMode !== 'pose' && this.trackMode !== 'closeup') {
+      if (this.shoeObject) this.shoeObject.style.display = 'none';
+      return;
+    }
     const { w, h } = this.getOverlaySize();
     const x = this.manualPlacement ? this.manualPlacement.x : w / 2;
     const y = this.manualPlacement ? this.manualPlacement.y : h * 0.62;
@@ -1792,12 +1918,13 @@ class EnhancedVirtualTryOn {
 
   adjustScale(factor) {
     this.manualScale = Math.min(Math.max(this.manualScale * factor, 0.4), 3.5);
-    if (this.trackMode !== 'pose') this.refreshManualPlacement();
+    // Pose lock applies manualScale in the render loop; only refresh overlay box otherwise.
+    if (this.trackMode === 'closeup' || this.userPlaced) this.refreshManualPlacement();
   }
 
   adjustAngle(deltaDeg) {
     this.manualAngle = ((this.manualAngle + deltaDeg + 180) % 360) - 180;
-    if (this.trackMode !== 'pose') this.refreshManualPlacement();
+    if (this.trackMode === 'closeup' || this.userPlaced) this.refreshManualPlacement();
   }
 
   setupManualDrag() {
@@ -1811,6 +1938,7 @@ class EnhancedVirtualTryOn {
       const y = e.clientY - rect.top;
 
       this.isDragging = true;
+      this.userPlaced = true;
       this.regionActive = false;
       this.originalTemplate = null;
       this.template = null;
@@ -1822,6 +1950,7 @@ class EnhancedVirtualTryOn {
         this.shoeObject.style.display = 'block';
         this.shoeObject.classList.add('manual-mode');
       }
+      this.setFootGuideVisible(false);
       this.overlayRoot.setPointerCapture(e.pointerId);
       e.preventDefault();
     };
@@ -1938,59 +2067,49 @@ class EnhancedVirtualTryOn {
   buildFootErasePath(ctx, foot, landmarks) {
     const { w, h } = this.getOverlaySize();
     const map = getVideoCoverMapping(this.video, w, h);
-    const side = this.shoeOnFoot;
+    const side = foot.side || this.shoeOnFoot;
     const isLeft = side === 'left';
     const ai = isLeft ? this.landmarks.LEFT_ANKLE : this.landmarks.RIGHT_ANKLE;
     const hi = isLeft ? this.landmarks.LEFT_HEEL : this.landmarks.RIGHT_HEEL;
     const fi = isLeft ? this.landmarks.LEFT_FOOT_INDEX : this.landmarks.RIGHT_FOOT_INDEX;
 
-    if (landmarks && landmarkConfident(landmarks[hi], 0.25) && landmarkConfident(landmarks[fi], 0.25)) {
-      const heel = landmarkToContainer(landmarks[hi], map, w, this.isMirrored);
-      const toe = landmarkToContainer(landmarks[fi], map, w, this.isMirrored);
-      const ankle = landmarkConfident(landmarks[ai], 0.25)
-        ? landmarkToContainer(landmarks[ai], map, w, this.isMirrored)
-        : { x: (heel.x + toe.x) / 2, y: Math.min(heel.y, toe.y) - foot.shoeH * 0.12 };
-      const dx = toe.x - heel.x;
-      const dy = toe.y - heel.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const halfW = foot.shoeW * 0.30 * AR_QUALITY.ERASE_PAD;
-      const px = (-dy / len) * halfW;
-      const py = (dx / len) * halfW;
-      const back = 0.24;
-      const forward = 0.24;
-      const hx = heel.x - dx * back;
-      const hy = heel.y - dy * back;
-      const tx = toe.x + dx * forward;
-      const ty = toe.y + dy * forward;
-      // Capsule covering heel→toe, widened at ankle so midfoot is erased under the upper.
-      ctx.beginPath();
-      ctx.moveTo(hx + px, hy + py);
-      ctx.lineTo(ankle.x + px * 1.15, ankle.y + py * 1.15);
-      ctx.lineTo(tx + px * 0.85, ty + py * 0.85);
-      ctx.lineTo(tx - px * 0.85, ty - py * 0.85);
-      ctx.lineTo(ankle.x - px * 1.15, ankle.y - py * 1.15);
-      ctx.lineTo(hx - px, hy - py);
-      ctx.closePath();
-      return true;
+    // Only erase with a tight heel→toe capsule on the LOCKED side.
+    // Ellipse fallback created the huge blur blotch over the real foot.
+    if (!landmarks || !landmarkConfident(landmarks[hi], 0.3) || !landmarkConfident(landmarks[fi], 0.3)) {
+      return false;
     }
-
+    const heel = landmarkToContainer(landmarks[hi], map, w, this.isMirrored);
+    const toe = landmarkToContainer(landmarks[fi], map, w, this.isMirrored);
+    const ankle = landmarkConfident(landmarks[ai], 0.25)
+      ? landmarkToContainer(landmarks[ai], map, w, this.isMirrored)
+      : { x: (heel.x + toe.x) / 2, y: Math.min(heel.y, toe.y) - foot.shoeH * 0.08 };
+    const dx = toe.x - heel.x;
+    const dy = toe.y - heel.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const halfW = Math.min(foot.shoeW * 0.22, len * 0.28) * AR_QUALITY.ERASE_PAD;
+    const px = (-dy / len) * halfW;
+    const py = (dx / len) * halfW;
+    const back = 0.12;
+    const forward = 0.14;
+    const hx = heel.x - dx * back;
+    const hy = heel.y - dy * back;
+    const tx = toe.x + dx * forward;
+    const ty = toe.y + dy * forward;
     ctx.beginPath();
-    ctx.ellipse(
-      foot.x,
-      foot.y - foot.shoeH * 0.08,
-      foot.shoeW * 0.46 * AR_QUALITY.ERASE_PAD,
-      foot.shoeH * 0.38 * AR_QUALITY.ERASE_PAD,
-      (foot.angle || 0) * Math.PI / 180,
-      0,
-      Math.PI * 2
-    );
+    ctx.moveTo(hx + px, hy + py);
+    ctx.lineTo(ankle.x + px * 1.05, ankle.y + py * 1.05);
+    ctx.lineTo(tx + px * 0.8, ty + py * 0.8);
+    ctx.lineTo(tx - px * 0.8, ty - py * 0.8);
+    ctx.lineTo(ankle.x - px * 1.05, ankle.y - py * 1.05);
+    ctx.lineTo(hx - px, hy - py);
+    ctx.closePath();
     return true;
   }
 
   buildAnkleOcclusionPath(ctx, foot, landmarks) {
     const { w, h } = this.getOverlaySize();
     const map = getVideoCoverMapping(this.video, w, h);
-    const side = this.shoeOnFoot;
+    const side = foot.side || this.shoeOnFoot;
     const isLeft = side === 'left';
     const ki = isLeft ? this.landmarks.LEFT_KNEE : this.landmarks.RIGHT_KNEE;
     const ai = isLeft ? this.landmarks.LEFT_ANKLE : this.landmarks.RIGHT_ANKLE;
@@ -2003,7 +2122,7 @@ class EnhancedVirtualTryOn {
       const t = 0.35;
       const midX = ankle.x + (knee.x - ankle.x) * t;
       const midY = ankle.y + (knee.y - ankle.y) * t;
-      const width = foot.shoeW * 0.34;
+      const width = foot.shoeW * 0.28;
       ctx.beginPath();
       ctx.moveTo(ankle.x - width, ankle.y - foot.shoeH * 0.02);
       ctx.quadraticCurveTo(midX - width * 0.85, midY, midX - width * 0.55, midY - foot.shoeH * 0.1);
@@ -2012,15 +2131,7 @@ class EnhancedVirtualTryOn {
       ctx.closePath();
       return true;
     }
-
-    // Close-up fallback: collar band at the top of the shoe placement.
-    const bandH = foot.shoeH * 0.28;
-    const bandW = foot.shoeW * 0.42;
-    const cx = foot.x;
-    const cy = foot.y - foot.shoeH * 0.72;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, bandW, bandH, (foot.angle || 0) * Math.PI / 180, 0, Math.PI * 2);
-    return true;
+    return false;
   }
 
   applySegMaskToContext(ctx, w, h, threshold = 0.45) {
@@ -2049,16 +2160,27 @@ class EnhancedVirtualTryOn {
     const h = this.canvas.height;
     if (!w || !h) return;
 
-    // Build white foot mask.
+    // Always clear previous erase — stale blur layers made the shoe look smeared.
+    this.ctx.clearRect(0, 0, w, h);
+    if (this.occlusionCtx && this.occlusionCanvas) {
+      this.occlusionCtx.clearRect(0, 0, this.occlusionCanvas.width, this.occlusionCanvas.height);
+    }
+
+    if (this.showPose && landmarks) this.drawPose(landmarks);
+
+    // Foot-erase (blur inpaint) is OFF by default — it was the "fully blur shoe" bug.
+    if (!this.footEraseEnabled) return;
+
+    if ((foot.confidence || 0) < 0.7) return;
+
     this._maskCanvas.width = w;
     this._maskCanvas.height = h;
     const mctx = this._maskCtx;
     mctx.clearRect(0, 0, w, h);
     mctx.fillStyle = '#ffffff';
-    this.buildFootErasePath(mctx, foot, landmarks);
+    if (!this.buildFootErasePath(mctx, foot, landmarks)) return;
     mctx.fill();
 
-    // Blurred video becomes the inpaint fill under the shoe.
     const blurScale = 0.35;
     const bw = Math.max(64, Math.round(w * blurScale));
     const bh = Math.max(48, Math.round(h * blurScale));
@@ -2068,24 +2190,22 @@ class EnhancedVirtualTryOn {
     this.drawMirroredVideo(this._blurCtx, bw, bh);
     this._blurCtx.filter = 'none';
 
-    this.ctx.clearRect(0, 0, w, h);
     this.ctx.drawImage(this._blurCanvas, 0, 0, w, h);
     this.ctx.globalCompositeOperation = 'destination-in';
-    this.ctx.filter = 'blur(2.5px)';
+    this.ctx.filter = 'blur(2px)';
     this.ctx.drawImage(this._maskCanvas, 0, 0);
     this.ctx.filter = 'none';
     this.ctx.globalCompositeOperation = 'source-over';
 
     if (this.showPose && landmarks) this.drawPose(landmarks);
 
-    // Ankle/shin occlusion above the shoe collar.
     if (!this.occlusionCtx || !this.occlusionCanvas) return;
     const octx = this.occlusionCtx;
     octx.clearRect(0, 0, w, h);
 
     mctx.clearRect(0, 0, w, h);
     mctx.fillStyle = '#ffffff';
-    this.buildAnkleOcclusionPath(mctx, foot, landmarks);
+    if (!this.buildAnkleOcclusionPath(mctx, foot, landmarks)) return;
     mctx.fill();
 
     octx.save();
@@ -2289,45 +2409,21 @@ class EnhancedVirtualTryOn {
     const { w, h } = this.getOverlaySize();
     const map = getVideoCoverMapping(this.video, w, h);
 
-    // Phase 2 confidence gate: need at least heel+toe OR ankle+toe. Never invent
-    // a foot from the knee alone — that produced false locks on close-ups.
+    // Heel + toe required. Ankle+toe alone drifted when the user held the ankle.
     const heelOk = landmarkConfident(heel, 0.35);
     const toeOk = landmarkConfident(toe, 0.35);
     const ankleOk = landmarkConfident(ankle, 0.40);
     const kneeOk = landmarkConfident(knee, 0.45);
-    const confidentPts = [heelOk, toeOk, ankleOk].filter(Boolean).length;
-    if (confidentPts < 2 || !(toeOk || (heelOk && ankleOk))) return null;
-    // Require the lower leg context when possible; ankle+knee strengthens lock.
+    if (!heelOk || !toeOk) return null;
     if (!ankleOk && !kneeOk) return null;
 
-    let nx, ny;
-    if (heelOk && toeOk) {
-      nx = (heel.x + toe.x) / 2;
-      ny = (heel.y + toe.y) / 2;
-    } else if (ankleOk && toeOk) {
-      nx = (ankle.x * 0.35 + toe.x * 0.65);
-      ny = (ankle.y * 0.35 + toe.y * 0.65);
-    } else {
-      return null;
-    }
-
-    const pos = landmarkToContainer({ x: nx, y: ny }, map, w, this.isMirrored);
-
-    // Angle/length computed in DISPLAY pixels after cover mapping — fixes the
-    // aspect-ratio bug from using raw normalized x/y directly.
-    let angle = 0;
-    let footPx = Math.max(w * 0.18, 90);
-    if (heelOk && toeOk) {
-      const heelC = landmarkToContainer(heel, map, w, this.isMirrored);
-      const toeC = landmarkToContainer(toe, map, w, this.isMirrored);
-      angle = Math.atan2(toeC.y - heelC.y, toeC.x - heelC.x) * (180 / Math.PI);
-      footPx = Math.hypot(toeC.x - heelC.x, toeC.y - heelC.y);
-    } else if (ankleOk && toeOk) {
-      const ankleC = landmarkToContainer(ankle, map, w, this.isMirrored);
-      const toeC = landmarkToContainer(toe, map, w, this.isMirrored);
-      angle = Math.atan2(toeC.y - ankleC.y, toeC.x - ankleC.x) * (180 / Math.PI);
-      footPx = Math.hypot(toeC.x - ankleC.x, toeC.y - ankleC.y) * 1.15;
-    }
+    // Anchor = heel in DISPLAY pixels.
+    const heelC = landmarkToContainer(heel, map, w, this.isMirrored);
+    const toeC = landmarkToContainer(toe, map, w, this.isMirrored);
+    const angle = Math.atan2(toeC.y - heelC.y, toeC.x - heelC.x) * (180 / Math.PI);
+    const footPx = Math.hypot(toeC.x - heelC.x, toeC.y - heelC.y);
+    const anchorX = heelC.x;
+    const anchorY = heelC.y;
 
     // World-landmark pitch/roll when available (meters, hip-origin).
     let pitch = 0;
@@ -2336,42 +2432,53 @@ class EnhancedVirtualTryOn {
       const dz = worldToe.z - worldHeel.z;
       const dy = worldToe.y - worldHeel.y;
       pitch = Math.max(-18, Math.min(18, Math.atan2(dz, Math.hypot(worldToe.x - worldHeel.x, dy) + 1e-4) * (180 / Math.PI)));
-    } else if (heelOk && toeOk && typeof heel.z === 'number' && typeof toe.z === 'number') {
+    } else if (typeof heel.z === 'number' && typeof toe.z === 'number') {
       pitch = Math.max(-14, Math.min(14, (toe.z - heel.z) * 35));
     }
     if (worldAnkle && worldHeel && landmarkConfident(worldAnkle, 0.3) && landmarkConfident(worldHeel, 0.3)) {
       roll = Math.max(-10, Math.min(10, (worldAnkle.x - worldHeel.x) * 40));
     }
 
-    const shoeW = Math.min(Math.max(footPx * 1.45, w * 0.24), w * 0.58);
+    // Cover bare foot length with a small margin — avoid overshooting into shin.
+    const shoeW = footPx > 8
+      ? Math.min(Math.max(footPx * 1.18, w * 0.18), w * 0.55)
+      : Math.min(Math.max(w * 0.32, 140), w * 0.48);
     const shoeH = shoeW / this.spriteAspect();
     const confidence = Math.min(1, (
-      (heelOk ? 0.35 : 0) + (toeOk ? 0.35 : 0) + (ankleOk ? 0.2 : 0) + (kneeOk ? 0.1 : 0)
+      0.4 + (ankleOk ? 0.25 : 0) + (kneeOk ? 0.15 : 0) + Math.min(0.2, footPx / (w * 0.5) * 0.2)
     ));
 
     return {
-      x: pos.x,
-      y: pos.y,
+      x: anchorX,
+      y: anchorY,
       shoeW,
       shoeH,
       angle,
       pitch,
       roll,
       confidence,
-      tracked: true
+      tracked: true,
+      side: isLeft ? 'left' : 'right',
+      heelFrac: 0.12,
+      soleFrac: 0.90
     };
   }
 
   pickBestFoot(landmarks, worldLandmarks = null) {
-    const preferred = this.shoeOnFoot;
-    if (this.footPositionFromPose(landmarks, preferred, worldLandmarks)) return preferred;
-
-    const scored = ['left', 'right'].map(side => {
+    const scored = ['left', 'right'].map((side) => {
       const foot = this.footPositionFromPose(landmarks, side, worldLandmarks);
       return { side, confidence: foot?.confidence || 0 };
     }).sort((a, b) => b.confidence - a.confidence);
 
-    return scored[0].confidence >= 0.55 ? scored[0].side : null;
+    const best = scored[0];
+    if (!best || best.confidence < 0.55) return null;
+
+    // Keep user's foot toggle only when it is nearly as confident as the best.
+    const preferred = scored.find((s) => s.side === this.shoeOnFoot);
+    if (preferred && preferred.confidence >= best.confidence - 0.08) {
+      return preferred.side;
+    }
+    return best.side;
   }
 
   smoothFootPosition(foot) {
@@ -2408,7 +2515,10 @@ class EnhancedVirtualTryOn {
     this.smoothFoot = {
       x, y, shoeW, shoeH, angle, pitch, roll,
       confidence: foot.confidence,
-      tracked: true
+      tracked: true,
+      side: foot.side || this.shoeOnFoot,
+      heelFrac: foot.heelFrac != null ? foot.heelFrac : 0.12,
+      soleFrac: foot.soleFrac != null ? foot.soleFrac : 0.90
     };
     this.recordJitterSample(this.smoothFoot);
     return this.smoothFoot;
@@ -2420,11 +2530,14 @@ class EnhancedVirtualTryOn {
 
     let foot = null;
     if (landmarks) {
-      const side = this.pickBestFoot(landmarks, worldLandmarks) || this.shoeOnFoot;
-      foot = this.footPositionFromPose(landmarks, side, worldLandmarks);
-      if (!foot) {
-        const other = side === 'left' ? 'right' : 'left';
-        foot = this.footPositionFromPose(landmarks, other, worldLandmarks);
+      const side = this.pickBestFoot(landmarks, worldLandmarks);
+      if (side) {
+        this.shoeOnFoot = side;
+        if (this.footToggle) {
+          this.footToggle.innerHTML =
+            `<span class="material-icons-round">swap_horiz</span> ${side === 'left' ? 'Left Foot' : 'Right Foot'}`;
+        }
+        foot = this.footPositionFromPose(landmarks, side, worldLandmarks);
       }
     }
 
@@ -2459,15 +2572,20 @@ class EnhancedVirtualTryOn {
       : Math.max(-8, Math.min(8, dx * 0.8));
     const pop = 1 + Math.min(speed / 80, 0.08);
 
-    this.shoeObject.style.left = `${foot.x - foot.shoeW / 2}px`;
-    this.shoeObject.style.top = `${foot.y - foot.shoeH * 0.88}px`;
+    // Heel-anchored for pose lock. Manual/close-up keep center placement (drag UX).
+    const poseAnchor = foot.tracked && foot.heelFrac != null;
+    const heelFrac = poseAnchor ? foot.heelFrac : 0.5;
+    const soleFrac = poseAnchor ? (foot.soleFrac != null ? foot.soleFrac : 0.90) : 0.88;
+    this.shoeObject.style.left = `${foot.x - foot.shoeW * heelFrac}px`;
+    this.shoeObject.style.top = `${foot.y - foot.shoeH * soleFrac}px`;
     this.shoeObject.style.width = `${foot.shoeW}px`;
     this.shoeObject.style.height = `${foot.shoeH}px`;
-    // Phase 4: when the GLB is active, yaw/pitch/roll live in WebGL so
-    // lighting and contact shadows stay attached. CSS only handles pop-scale.
+    this.shoeObject.style.transformOrigin = `${heelFrac * 100}% ${soleFrac * 100}%`;
+    // Yaw on the DOM box around the heel; WebGL keeps a stable side-view mesh.
+    const yaw = foot.angle || 0;
     this.shoeObject.style.transform = this.arModelReady
-      ? `scale(${pop})`
-      : `perspective(700px) rotateZ(${foot.angle}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${pop})`;
+      ? `rotateZ(${yaw}deg) scale(${pop})`
+      : `perspective(700px) rotateZ(${yaw}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${pop})`;
 
     const sprite = this.shoeCanvas || this.shoeImg;
     if (sprite) {
