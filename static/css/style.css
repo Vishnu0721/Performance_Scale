@@ -1921,6 +1921,16 @@
       color: white;
     }
 
+    .try-on-control-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .try-on-control-btn:disabled:hover {
+      border-color: var(--border-primary);
+      color: var(--text-primary);
+    }
+
     .try-on-instructions {
       background: var(--surface-secondary);
       padding: var(--spacing-md);

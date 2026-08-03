@@ -920,6 +920,7 @@ class EnhancedVirtualTryOn {
     this.mirrorToggle = document.getElementById('tryOnMirrorToggle');
     this.poseToggle = document.getElementById('tryOnPoseToggle');
     this.footToggle = document.getElementById('tryOnFootToggle');
+    this.preview3DToggle = document.getElementById('tryOn3DToggle');
     this.sizeDownBtn = document.getElementById('tryOnSizeDown');
     this.sizeUpBtn = document.getElementById('tryOnSizeUp');
     this.rotateLeftBtn = document.getElementById('tryOnRotateLeft');
@@ -965,6 +966,11 @@ class EnhancedVirtualTryOn {
     this.arModelRoot = null;
     this.arCanvas = null;
     this.arModelReady = false;
+    // The generic per-sport 3D mesh does not represent the actual selected
+    // product (all shoes of a sport share one placeholder GLB) — it stays
+    // opt-in behind this flag so the accurate per-product photo cutout
+    // (shoeImg/shoeCanvas) is what users see by default.
+    this.show3DPreview = false;
     this.arMetadata = null;
     this.arLoadToken = 0;
     this.arKeyLight = null;
@@ -1020,6 +1026,14 @@ class EnhancedVirtualTryOn {
     this.originalTemplate = null;
     this.regionActive = false;
     this.closeupLostFrames = 0;
+    // Hard cap (in track-space px) on how far the close-up tracker may drift
+    // from where the user actually dropped the shoe. Repetitive backgrounds
+    // (plaid, tile) can look like a near-perfect match several patch-widths
+    // away; without a leash the tracker "walks" the shoe off the foot frame
+    // by frame instead of ever losing lock outright. 40% of the shorter
+    // track dimension allows real foot repositioning while still catching
+    // the runaway drift onto unrelated background.
+    this.maxCloseupLeashPx = Math.round(Math.min(this.trackW, this.trackH) * 0.4);
     this.lastSegMask = null;
     this.compositeEnabled = true;
     // Foot-erase blur made the locked shoe look fully smeared. Keep occlusion
@@ -1044,6 +1058,7 @@ class EnhancedVirtualTryOn {
     this.mirrorToggle?.addEventListener('click', () => this.toggleMirror());
     this.poseToggle?.addEventListener('click', () => this.togglePose());
     this.footToggle?.addEventListener('click', () => this.toggleFoot());
+    this.preview3DToggle?.addEventListener('click', () => this.toggle3DPreview());
     this.sizeDownBtn?.addEventListener('click', () => this.adjustScale(0.85));
     this.sizeUpBtn?.addEventListener('click', () => this.adjustScale(1.18));
     this.rotateLeftBtn?.addEventListener('click', () => this.adjustAngle(-15));
@@ -1095,6 +1110,10 @@ class EnhancedVirtualTryOn {
     this.userPlaced = false;
     this.shoeSpriteReady = false;
     this.arModelReady = false;
+    // Reset to the accurate photo cutout each time a shoe is opened, rather
+    // than carrying over a previous "generic 3D preview" choice — avoids the
+    // user forgetting it's enabled and mistaking the placeholder for the shoe.
+    this.show3DPreview = false;
     this.arMetadata = AR_SPORT_PROTOTYPES[String(shoe?.sport || '').toLowerCase()] || null;
     this.openedAt = Date.now();
     this.bodyDetected = false;
@@ -1200,6 +1219,14 @@ class EnhancedVirtualTryOn {
     this._overlayShoeId = this.currentShoe.name;
     this.shoeSpriteReady = true;
 
+    if (this.preview3DToggle) {
+      this.preview3DToggle.classList.remove('active');
+      this.preview3DToggle.disabled = !this.arMetadata;
+      this.preview3DToggle.title = this.arMetadata
+        ? '3D preview loading…'
+        : 'No 3D preview available for this shoe';
+    }
+
     // Fire-and-forget: try to produce a true transparent cutout and swap it in.
     this.enhanceCutout(url);
     if (this.arMetadata) this.loadArPrototype();
@@ -1207,27 +1234,36 @@ class EnhancedVirtualTryOn {
 
   // Non-blocking upgrade to real alpha transparency. If the CORS load or canvas
   // read fails, we simply keep the multiply-blended <img> already on screen.
+  // This is the ACCURATE per-product representation (the real photo, cut out) —
+  // it stays the default overlay regardless of whether the generic 3D
+  // prototype has also finished loading in the background.
   async enhanceCutout(url) {
     const targetShoe = this.currentShoe?.name;
     try {
       const corsImg = await loadCorsImage(url);
       const canvas = stripProductBackground(corsImg);
       if (!canvas) return;
-      if (!this.shoeObject || this.currentShoe?.name !== targetShoe || this.arModelReady) return;
+      if (!this.shoeObject || this.currentShoe?.name !== targetShoe) return;
 
       canvas.className = 'try-on-shoe-overlay-canvas';
       canvas.draggable = false;
+      const previousSprite = this.shoeImg;
+      this.shoeCanvas = canvas;
+      this.shoeImg = null;
+      // If the user has already switched to the 3D preview, keep the upgraded
+      // cutout in reserve (unattached) — applyPreviewMode() attaches it when
+      // they switch back to the accurate photo view.
+      if (this.show3DPreview) return;
+
       // Fade the real cutout in rather than popping it in over the sticker
       // fallback — softens the visible swap between the two render paths.
       canvas.style.opacity = '0';
-      if (this.shoeImg && this.shoeImg.parentNode === this.shoeObject) {
-        this.shoeObject.replaceChild(canvas, this.shoeImg);
+      if (previousSprite && previousSprite.parentNode === this.shoeObject) {
+        this.shoeObject.replaceChild(canvas, previousSprite);
       } else {
         this.shoeObject.appendChild(canvas);
       }
       requestAnimationFrame(() => { canvas.style.opacity = '1'; });
-      this.shoeCanvas = canvas;
-      this.shoeImg = null;
     } catch (e) {
       /* keep multiply <img> fallback */
     }
@@ -1425,24 +1461,19 @@ class EnhancedVirtualTryOn {
       this.arSourceSize = sourceSize;
       this.arModelReady = true;
       this.arProductTint = tint;
+      if (this.preview3DToggle) {
+        this.preview3DToggle.disabled = false;
+        this.preview3DToggle.title = 'Preview a generic 3D shape (not the exact product)';
+      }
 
-      if (this.shoeImg?.parentNode === this.shoeObject) this.shoeImg.remove();
-      if (this.shoeCanvas?.parentNode === this.shoeObject) this.shoeCanvas.remove();
-      if (this.shadowEl?.parentNode === this.shoeObject) this.shadowEl.remove();
-      this.shoeImg = null;
-      this.shoeCanvas = null;
-      this.shadowEl = null;
-      this.shoeObject.appendChild(canvas);
-      this.renderArPrototype();
-      if (this.trackMode === 'pose' && this.smoothFoot) {
-        this.shoeObject.style.display = 'block';
-        this.applyFootToShoe(this.smoothFoot);
-        this.setFootGuideVisible(false);
-        this.setArStatus(this.qualityStatus('Pose lock'));
+      // Do NOT touch the visible sprite here — the generic per-sport mesh is
+      // opt-in (show3DPreview), so the accurate 2D product-photo cutout stays
+      // on screen by default even after the 3D model finishes loading.
+      // applyPreviewMode() performs the actual swap when the user opts in.
+      if (this.show3DPreview) {
+        this.applyPreviewMode();
       } else {
-        this.shoeObject.style.display = 'none';
-        this.setFootGuideVisible(true);
-        this.setArStatus('3D ready — point camera at foot + lower leg to lock');
+        this.renderArPrototype();
       }
     } catch (error) {
       console.warn('3D AR prototype unavailable; retaining 2D fallback.', error);
@@ -1618,7 +1649,7 @@ class EnhancedVirtualTryOn {
       <div class="try-on-shoe-details">
         <div class="try-on-shoe-name">${shoe.name}</div>
         <div class="try-on-shoe-brand">Adidas • ${shoe.sport}</div>
-        ${this.arMetadata ? '<div class="try-on-prototype-badge">Generic shape · tinted from product photo</div>' : ''}
+        ${this.arMetadata ? '<div class="try-on-prototype-badge">Showing actual product photo · optional 3D shape preview is generic, not exact</div>' : ''}
       </div>`;
   }
 
@@ -1705,6 +1736,42 @@ class EnhancedVirtualTryOn {
   togglePose() {
     this.showPose = !this.showPose;
     this.poseToggle?.classList.toggle('active', this.showPose);
+  }
+
+  // Switches the visible overlay sprite between the accurate 2D product-photo
+  // cutout (default) and the generic per-sport 3D prototype (opt-in — it is
+  // the SAME shape for every shoe of a sport, only tinted, so it never shows
+  // the user's actual selected shoe).
+  toggle3DPreview() {
+    if (!this.arModelReady) {
+      this.setArStatus(this.arMetadata
+        ? '3D preview still loading…'
+        : 'No 3D preview available for this shoe.');
+      return;
+    }
+    this.show3DPreview = !this.show3DPreview;
+    this.preview3DToggle?.classList.toggle('active', this.show3DPreview);
+    this.applyPreviewMode();
+  }
+
+  applyPreviewMode() {
+    if (!this.shoeObject) return;
+    if (this.show3DPreview && this.arCanvas) {
+      if (this.shadowEl?.parentNode === this.shoeObject) this.shadowEl.remove();
+      if (this.shoeImg?.parentNode === this.shoeObject) this.shoeImg.remove();
+      if (this.shoeCanvas?.parentNode === this.shoeObject) this.shoeCanvas.remove();
+      if (this.arCanvas.parentNode !== this.shoeObject) this.shoeObject.appendChild(this.arCanvas);
+    } else {
+      if (this.arCanvas?.parentNode === this.shoeObject) this.arCanvas.remove();
+      if (this.shadowEl && this.shadowEl.parentNode !== this.shoeObject) {
+        this.shoeObject.insertBefore(this.shadowEl, this.shoeObject.firstChild);
+      }
+      const sprite = this.shoeCanvas || this.shoeImg;
+      if (sprite && sprite.parentNode !== this.shoeObject) this.shoeObject.appendChild(sprite);
+    }
+    // Reflow the box/transform for the sprite that is now visible instead of
+    // waiting for the next tracked frame.
+    if (this.lastFoot) this.applyFootToShoe(this.lastFoot);
   }
 
   toggleFoot() {
@@ -1885,7 +1952,7 @@ class EnhancedVirtualTryOn {
   // Aspect ratio (w/h) of the actual shoe sprite so the placement box matches
   // it and the image fills the box instead of being letterboxed small.
   spriteAspect() {
-    if (this.arModelReady && this.arMetadata) {
+    if (this.show3DPreview && this.arModelReady && this.arMetadata) {
       return this.arMetadata.lengthMm / Math.max(this.arMetadata.heightMm * 1.15, 1);
     }
     const c = this.shoeCanvas;
@@ -2290,7 +2357,10 @@ class EnhancedVirtualTryOn {
     const tw = 36;
     const th = 28;
     const data = this.samplePatch(gray, cx, cy, tw, th, 0, 1);
-    this.template = { data, tw, th, cx, cy, angle: 0, scale: 1 };
+    // anchorCx/anchorCy are never mutated by tracking — they mark the point
+    // the user actually dropped the shoe on, so drift can be measured against
+    // ground truth instead of against the (possibly already-drifted) live cx/cy.
+    this.template = { data, tw, th, cx, cy, angle: 0, scale: 1, anchorCx: cx, anchorCy: cy };
     this.originalTemplate = { data: data.slice(0), tw, th };
     this.manualPlacement.trackScale = 1;
     this.manualPlacement.trackAngle = 0;
@@ -2320,17 +2390,38 @@ class EnhancedVirtualTryOn {
     let bestAngle = angle;
     let bestScale = scale;
     const searchR = this.perfMode ? 6 : 10;
+    const candidates = [];
 
     for (let dy = -searchR; dy <= searchR; dy += 2) {
       for (let dx = -searchR; dx <= searchR; dx += 2) {
         const candidate = this.samplePatch(gray, cx + dx, cy + dy, tw, th, angle, scale);
         const { avg } = this.patchSad(data, candidate);
+        candidates.push({ dx, dy, avg });
         if (avg < best) {
           best = avg;
           bestDx = dx;
           bestDy = dy;
         }
       }
+    }
+
+    // Ambiguity guard: on a repetitive surface (plaid, tile) several distinct
+    // locations can score nearly as well as the true best one. If the closest
+    // competitor at least ~6px away is almost as good a match, the "best"
+    // pick is not trustworthy this frame — skip the update instead of risking
+    // a hop onto the wrong repeat of the pattern.
+    let secondBest = Infinity;
+    for (const c of candidates) {
+      if (Math.hypot(c.dx - bestDx, c.dy - bestDy) < 6) continue;
+      if (c.avg < secondBest) secondBest = c.avg;
+    }
+    if (secondBest < Infinity && best > 0 && secondBest / best < 1.2) {
+      this.closeupLostFrames++;
+      if (this.closeupLostFrames > 18) {
+        this.regionActive = false;
+        this.trackMode = 'recovery';
+      }
+      return;
     }
 
     for (const a of [-10, -5, 0, 5, 10]) {
@@ -2367,6 +2458,23 @@ class EnhancedVirtualTryOn {
       return;
     }
 
+    // Leash: reject any candidate that has wandered too far from where the
+    // user actually dropped the shoe. A real foot doesn't teleport across the
+    // frame in a handful of frames — a candidate this far out means the
+    // tracker latched onto a different, similar-looking patch of background
+    // rather than following the foot (the plaid/pillow drift bug).
+    const candCx = cx + bestDx;
+    const candCy = cy + bestDy;
+    const driftFromAnchor = Math.hypot(candCx - this.template.anchorCx, candCy - this.template.anchorCy);
+    if (driftFromAnchor > this.maxCloseupLeashPx) {
+      this.closeupLostFrames++;
+      if (this.closeupLostFrames > 12) {
+        this.regionActive = false;
+        this.trackMode = 'recovery';
+      }
+      return;
+    }
+
     this.closeupLostFrames = 0;
     const { w: cw, h: ch } = this.getOverlaySize();
     this.manualPlacement.x += bestDx * (cw / this.trackW);
@@ -2377,8 +2485,8 @@ class EnhancedVirtualTryOn {
     this.manualPlacement.trackScale = Math.min(Math.max(bestScale, 0.7), 1.45);
     this.recordJitterSample(this.manualPlacement);
 
-    this.template.cx += bestDx;
-    this.template.cy += bestDy;
+    this.template.cx = candCx;
+    this.template.cy = candCy;
     this.template.angle = bestAngle;
     this.template.scale = bestScale;
     if (vsOriginal < 28) this.template.data = drifted;
@@ -2582,8 +2690,12 @@ class EnhancedVirtualTryOn {
     this.shoeObject.style.height = `${foot.shoeH}px`;
     this.shoeObject.style.transformOrigin = `${heelFrac * 100}% ${soleFrac * 100}%`;
     // Yaw on the DOM box around the heel; WebGL keeps a stable side-view mesh.
+    // The flattened rotateZ-only transform only makes sense while the WebGL
+    // canvas (its own 3D perspective) is the visible sprite — the flat photo
+    // cutout needs the CSS perspective tilt to read as sitting on the foot.
     const yaw = foot.angle || 0;
-    this.shoeObject.style.transform = this.arModelReady
+    const showing3D = this.show3DPreview && this.arModelReady;
+    this.shoeObject.style.transform = showing3D
       ? `rotateZ(${yaw}deg) scale(${pop})`
       : `perspective(700px) rotateZ(${yaw}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${pop})`;
 
@@ -2596,7 +2708,7 @@ class EnhancedVirtualTryOn {
       sprite.style.transform = 'none';
       sprite.style.objectFit = 'contain';
     }
-    this.renderArPrototype(foot);
+    if (showing3D) this.renderArPrototype(foot);
 
     if (this.shadowEl) {
       const shadowScale = Math.max(0.7, Math.min(1.3, foot.shoeW / 170));
