@@ -52,9 +52,12 @@ function arFootPxPlausible(footPx, panelW, minFrac = AR_QUALITY.MIN_FOOT_PX_FRAC
   return footPx >= panelW * minFrac;
 }
 
-// Phase 2: catalog cutout / GLB toe axis vs heel→toe landmark angle.
+// Catalog product photos (Adidas side/3/4 views) already have toe along +X
+// of the sprite box after cutout. Landmark angle is atan2(heel→toe) in the
+// same screen frame, so yaw = footAngle (offset 0). A +180 offset flips the
+// sole toward the camera and points the toe at the heel — the reverse bug.
 const AR_SPRITE = Object.freeze({
-  TOE_AXIS_DEG: 180,
+  TOE_AXIS_DEG: 0,
   LEFT_FOOT_FLIP_DEG: 0,
   GLB_TOE_AXIS_DEG: 0
 });

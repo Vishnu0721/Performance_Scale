@@ -110,7 +110,7 @@ assert.match(cameraJs, /footPositionFromSegMask/);
 assert.match(cameraJs, /perfMode/);
 
 // Phase 2: sprite toe offset + mirror-safe angle
-const AR_SPRITE = { TOE_AXIS_DEG: 180, LEFT_FOOT_FLIP_DEG: 0, GLB_TOE_AXIS_DEG: 0 };
+const AR_SPRITE = { TOE_AXIS_DEG: 0, LEFT_FOOT_FLIP_DEG: 0, GLB_TOE_AXIS_DEG: 0 };
 function arFootAngleFromDisplayPoints(heelC, toeC) {
   return Math.atan2(toeC.y - heelC.y, toeC.x - heelC.x) * (180 / Math.PI);
 }
@@ -130,8 +130,9 @@ function arShoeDisplayYaw(footAngleDeg, side, opts = {}) {
 }
 assert.equal(arFootAngleFromDisplayPoints({ x: 0, y: 0 }, { x: 100, y: 0 }), 0);
 assert.equal(arFootAngleFromDisplayPoints({ x: 0, y: 0 }, { x: 0, y: 100 }), 90);
-assert.equal(arShoeDisplayYaw(0, 'right'), 180);
-assert.equal(arShoeDisplayYaw(45, 'right'), 225);
+assert.equal(arShoeDisplayYaw(0, 'right'), 0);
+assert.equal(arShoeDisplayYaw(45, 'right'), 45);
+assert.equal(arShoeDisplayYaw(-90, 'right'), -90);
 const angleMap = { dispW: 640, dispH: 360, offsetX: 0, offsetY: 0 };
 const rawAngle = arFootAngleFromLandmarks({ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }, angleMap, 640, false);
 const mirAngle = arFootAngleFromLandmarks({ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }, angleMap, 640, true);
