@@ -312,6 +312,28 @@ def test_static_assets():
         "setFootGuideVisible",
         "footPx * 1.18",
         "heelFrac",
+        "MIN_FOOT_PX_FRAC",
+        "maybeOfferManualAssist",
+        "placeShoeFromAssist",
+        "manualAssistReady",
+        "setFootGuideTappable",
+        "getAssistPlacementHint",
+        "buildAssistPlacement",
+        "footOnlyRejectStreak",
+        "closeup-pose",
+        "CLOSEUP_POSE_MAX_SHOE_W_FRAC",
+        "arFootPxPlausible",
+        "AR_SPRITE",
+        "arShoeDisplayYaw",
+        "arFootAngleFromLandmarks",
+        "getLandmarkFootHint",
+        "footPositionFromSegMask",
+        "AR_MASK",
+        "arFootFromSegMask",
+        "arLandmarkFollowActive",
+        "filterAngleOneEuro",
+        "FOLLOW_ANGLE_BETA",
+        "COAST_FRAMES",
     ):
         if marker not in camera_js:
             fail(f"camera.js missing Phase 2/3/4/5 marker: {marker}")
@@ -321,11 +343,12 @@ def test_static_assets():
         fail("index.html missing Phase A facing toggle / foot guide")
     else:
         ok("Phase A facing toggle + foot guide")
-    if "try-on-occlusion-canvas" not in (BASE / "static/css/style.css").read_text(encoding="utf-8"):
+    css = (BASE / "static/css/style.css").read_text(encoding="utf-8")
+    if "try-on-occlusion-canvas" not in css:
         fail("style.css missing occlusion canvas styles")
     else:
         ok("occlusion canvas CSS present")
-    if "try-on-foot-guide" not in (BASE / "static/css/style.css").read_text(encoding="utf-8"):
+    if "try-on-foot-guide" not in css or "is-tappable" not in css:
         fail("style.css missing foot guide styles")
     else:
         ok("foot guide CSS present")

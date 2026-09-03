@@ -47,10 +47,11 @@ segmentation masks refine occlusion edges when available.
 camera-matched exposure/key lights, WebGL yaw/pitch/roll (not CSS), dynamic
 render-buffer aspect, and a soft contact shadow under the sole.
 
-**Phase 5 acceptance gates:** runtime monitor for ≥24 FPS, ≤5px jitter, and
-~500ms reacquire. Adaptive perf mode skips heavy composite work when FPS dips;
-erase coverage is padded; quality PASS/WATCH is shown in the try-on status.
-Run `node test_ar_quality.mjs` for unit checks.
+**Phase 5 follow + gates:** pose / close-up-pose / mask re-render every
+detect frame (and every rAF from `smoothFoot`); brief coast is frame-based
+(≤6 missed detects), not a 500ms time hold. Template SAD is recovery-only
+after drag. Runtime monitor for ≥24 FPS, ≤5px jitter, ~500ms reacquire;
+adaptive perf mode throttles composite/mask. Run `node test_ar_quality.mjs`.
 
 ## Setup
 

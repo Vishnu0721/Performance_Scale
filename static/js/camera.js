@@ -20,12 +20,241 @@ const AR_QUALITY = Object.freeze({
   MAX_JITTER_PX: 5,
   REACQUIRE_TARGET_MS: 500,
   POSE_HOLD_MS: 500,
-  LOST_FRAMES_BEFORE_DROP: 4,
+  // Phase 5: brief landmark dropout coast (== COAST_FRAMES). Keep equal so
+  // arLandmarkFollowActive and smoothFootPosition agree on when lock dies.
+  LOST_FRAMES_BEFORE_DROP: 6,
   COAST_FRAMES: 6,
+  FOLLOW_ANGLE_MIN_CUTOFF: 1.8,
+  FOLLOW_ANGLE_BETA: 0.06,
   ERASE_PAD: 1.2,
   FPS_SAMPLE: 30,
-  JITTER_SAMPLE: 12
+  JITTER_SAMPLE: 12,
+  // Detection pacing. MIN_INTERVAL caps the rAF fallback so a fast display does
+  // not starve the main thread; STALL_MS is how long detection may go quiet
+  // before the watchdog forces a detect on the rAF path.
+  DETECT_MIN_INTERVAL_MS: 22,
+  DETECT_STALL_MS: 220,
+  // Pose geometry: reject hallucinated foot-only locks (tiny heel→toe near ankle).
+  MIN_FOOT_PX_FRAC: 0.14,
+  MAX_FOOT_PX_FRAC: 0.72,
+  MIN_FOOT_SHIN_RATIO: 0.22,
+  MAX_FOOT_SHIN_RATIO: 2.6,
+  // Close-up pose (large footPx, no knee): size from landmarks, not baseShoeW cap.
+  CLOSEUP_POSE_MAX_SHOE_W_FRAC: 0.65,
+  // After repeated foot-only rejects, seed close-up assist in the guide.
+  CLOSEUP_ASSIST_MS: 1100,
+  CLOSEUP_ASSIST_REJECT_STREAK: 10
 });
+
+// True when heel→toe span is large enough to be a real foot in frame (not a
+// hallucinated ankle segment). Exported for regression tests.
+function arFootPxPlausible(footPx, panelW, minFrac = AR_QUALITY.MIN_FOOT_PX_FRAC) {
+  return footPx >= panelW * minFrac;
+}
+
+// Phase 2: catalog cutout / GLB toe axis vs heel→toe landmark angle.
+const AR_SPRITE = Object.freeze({
+  TOE_AXIS_DEG: 180,
+  LEFT_FOOT_FLIP_DEG: 0,
+  GLB_TOE_AXIS_DEG: 0
+});
+
+function arFootAngleFromDisplayPoints(heelC, toeC) {
+  return Math.atan2(toeC.y - heelC.y, toeC.x - heelC.x) * (180 / Math.PI);
+}
+
+function arFootAngleFromLandmarks(heel, toe, map, containerW, mirrored) {
+  let hx = heel.x * map.dispW + map.offsetX;
+  let hy = heel.y * map.dispH + map.offsetY;
+  let tx = toe.x * map.dispW + map.offsetX;
+  let ty = toe.y * map.dispH + map.offsetY;
+  if (mirrored) {
+    hx = containerW - hx;
+    tx = containerW - tx;
+  }
+  return arFootAngleFromDisplayPoints({ x: hx, y: hy }, { x: tx, y: ty });
+}
+
+function arShoeDisplayYaw(footAngleDeg, side, opts = {}) {
+  const spriteOffset = opts.showing3D ? AR_SPRITE.GLB_TOE_AXIS_DEG : AR_SPRITE.TOE_AXIS_DEG;
+  let yaw = footAngleDeg + spriteOffset;
+  if (side === 'left') yaw += AR_SPRITE.LEFT_FOOT_FLIP_DEG;
+  return yaw;
+}
+
+// Phase 3: person segmentation mask → foot axis when pose landmarks fail.
+const AR_MASK = Object.freeze({
+  THRESHOLD: 0.45,
+  MIN_AREA_FRAC: 0.08,
+  MAX_AREA_FRAC: 0.45,
+  MIN_REJECT_STREAK: 4,
+  MIN_ELONGATION: 1.35,
+  SHOE_LENGTH_SCALE: 1.1,
+  SAMPLE_STEP: 3
+});
+
+function arLargestBlobFromPixels(pixels, step) {
+  if (!pixels.length) return null;
+  const key = (x, y) => `${Math.round(x / step)},${Math.round(y / step)}`;
+  const set = new Map();
+  for (const p of pixels) set.set(key(p.x, p.y), p);
+  const seen = new Set();
+  let best = null;
+  for (const [k, start] of set) {
+    if (seen.has(k)) continue;
+    const comp = [];
+    const queue = [start];
+    seen.add(k);
+    while (queue.length) {
+      const p = queue.pop();
+      comp.push(p);
+      for (const [dx, dy] of [[step, 0], [-step, 0], [0, step], [0, -step]]) {
+        const nk = key(p.x + dx, p.y + dy);
+        if (set.has(nk) && !seen.has(nk)) {
+          seen.add(nk);
+          queue.push(set.get(nk));
+        }
+      }
+    }
+    if (!best || comp.length > best.points.length) best = { points: comp };
+  }
+  return best;
+}
+
+function arPcaFootAxis(points) {
+  if (!points || points.length < 8) return null;
+  const n = points.length;
+  let mx = 0;
+  let my = 0;
+  for (const p of points) {
+    mx += p.x;
+    my += p.y;
+  }
+  mx /= n;
+  my /= n;
+  let sxx = 0;
+  let syy = 0;
+  let sxy = 0;
+  for (const p of points) {
+    const dx = p.x - mx;
+    const dy = p.y - my;
+    sxx += dx * dx;
+    syy += dy * dy;
+    sxy += dx * dy;
+  }
+  sxx /= n;
+  syy /= n;
+  sxy /= n;
+  const trace = sxx + syy;
+  const det = sxx * syy - sxy * sxy;
+  const lambda1 = trace / 2 + Math.sqrt(Math.max(0, (trace * trace) / 4 - det));
+  const lambda2 = trace / 2 - Math.sqrt(Math.max(0, (trace * trace) / 4 - det));
+  let vx = lambda1 - syy;
+  let vy = sxy;
+  if (Math.abs(vx) + Math.abs(vy) < 1e-6) {
+    vx = sxx >= syy ? 1 : 0;
+    vy = sxx >= syy ? 0 : 1;
+  }
+  const norm = Math.hypot(vx, vy) || 1;
+  vx /= norm;
+  vy /= norm;
+  let minP = Infinity;
+  let maxP = -Infinity;
+  let endA = { x: mx, y: my };
+  let endB = { x: mx, y: my };
+  for (const p of points) {
+    const proj = (p.x - mx) * vx + (p.y - my) * vy;
+    if (proj < minP) {
+      minP = proj;
+      endA = { x: mx + minP * vx, y: my + minP * vy };
+    }
+    if (proj > maxP) {
+      maxP = proj;
+      endB = { x: mx + maxP * vx, y: my + maxP * vy };
+    }
+  }
+  const length = maxP - minP;
+  const angleDeg = Math.atan2(vy, vx) * (180 / Math.PI);
+  const elongation = lambda2 > 1e-6 ? Math.sqrt(Math.max(1, lambda1 / lambda2)) : 8;
+  return { endA, endB, length, angleDeg, elongation, cx: mx, cy: my };
+}
+
+function arPickHeelToeFromAxis(endA, endB, angleDeg) {
+  const absAng = Math.abs(((angleDeg + 180) % 360) - 180);
+  const horizontal = absAng < 55 || absAng > 125;
+  const heel = horizontal
+    ? (endA.y < endB.y ? endA : endB)
+    : (endA.y > endB.y ? endA : endB);
+  const toe = horizontal
+    ? (endA.y < endB.y ? endB : endA)
+    : (endA.y > endB.y ? endB : endA);
+  return { heel, toe, horizontal };
+}
+
+function arFootFromSegMask(segMask, overlayW, overlayH, mirrored, opts = {}) {
+  if (!segMask?.data || !overlayW || !overlayH) return null;
+  const threshold = opts.threshold ?? AR_MASK.THRESHOLD;
+  const minFrac = opts.minAreaFrac ?? AR_MASK.MIN_AREA_FRAC;
+  const maxFrac = opts.maxAreaFrac ?? AR_MASK.MAX_AREA_FRAC;
+  const step = opts.sampleStep ?? AR_MASK.SAMPLE_STEP;
+  const minElong = opts.minElongation ?? AR_MASK.MIN_ELONGATION;
+  const { w: mw, h: mh, data } = segMask;
+
+  const pixels = [];
+  for (let oy = 0; oy < overlayH; oy += step) {
+    const my = Math.min(mh - 1, Math.floor((oy / overlayH) * mh));
+    for (let ox = 0; ox < overlayW; ox += step) {
+      const srcX = mirrored ? (overlayW - 1 - ox) : ox;
+      const mx = Math.min(mw - 1, Math.floor((srcX / overlayW) * mw));
+      if (data[my * mw + mx] >= threshold) {
+        pixels.push({ x: ox + step * 0.5, y: oy + step * 0.5 });
+      }
+    }
+  }
+  if (!pixels.length) return null;
+
+  const panelArea = overlayW * overlayH;
+  const blob = arLargestBlobFromPixels(pixels, step);
+  if (!blob || blob.points.length < 12) return null;
+
+  const blobArea = blob.points.length * step * step;
+  const areaFrac = blobArea / panelArea;
+  if (areaFrac < minFrac || areaFrac > maxFrac) return null;
+
+  const pca = arPcaFootAxis(blob.points);
+  if (!pca || pca.elongation < minElong) return null;
+
+  const footPx = pca.length;
+  if (!arFootPxPlausible(footPx, overlayW)) return null;
+
+  const { heel, toe, horizontal } = arPickHeelToeFromAxis(pca.endA, pca.endB, pca.angleDeg);
+  const footAngle = arFootAngleFromDisplayPoints(heel, toe);
+  const shoeW = Math.min(
+    footPx * (opts.shoeLengthScale ?? AR_MASK.SHOE_LENGTH_SCALE),
+    overlayW * (opts.maxShoeFrac ?? AR_QUALITY.CLOSEUP_POSE_MAX_SHOE_W_FRAC)
+  );
+  const confidence = Math.min(1, 0.48 + areaFrac * 0.65 + Math.min(0.22, (pca.elongation - 1) * 0.08));
+
+  return {
+    x: heel.x,
+    y: heel.y,
+    shoeW,
+    angle: footAngle,
+    confidence,
+    maskTrack: true,
+    side: toe.x < heel.x ? 'left' : 'right',
+    debug: {
+      areaFrac,
+      footPx,
+      elongation: pca.elongation,
+      horizontal,
+      heel,
+      toe,
+      cx: pca.cx,
+      cy: pca.cy
+    }
+  };
+}
 
 function arComputeFps(frameTimesMs) {
   if (!frameTimesMs || frameTimesMs.length < 2) return 0;
@@ -65,6 +294,19 @@ function arQualityPassed(metrics) {
   );
 }
 
+// Phase 5: landmark-driven follow is active while we have a smoothed foot and
+// have not exceeded the brief coast window (foot-only rejects bypass coast).
+function arLandmarkFollowActive(trackMode, smoothFoot, lostTrackFrames, coastFrames = AR_QUALITY.COAST_FRAMES) {
+  const landmarkFollow = trackMode === 'pose' || trackMode === 'closeup-pose' || trackMode === 'mask';
+  return landmarkFollow && !!smoothFoot && lostTrackFrames <= coastFrames;
+}
+
+function filterAngleOneEuro(filter, angleDeg, t) {
+  if (filter.xPrev === null) return filter.filter(angleDeg, t);
+  const delta = ((angleDeg - filter.xPrev + 540) % 360) - 180;
+  return filter.filter(filter.xPrev + delta, t);
+}
+
 // Cover-mapping unit helpers used by Phase 5 regression tests and rendering.
 function arLandmarkToDisplay(lm, map, containerW, mirrored) {
   let x = lm.x * map.dispW + map.offsetX;
@@ -79,7 +321,17 @@ if (typeof window !== 'undefined') {
     arComputeFps,
     arComputeJitterPx,
     arQualityPassed,
-    arLandmarkToDisplay
+    arLandmarkToDisplay,
+    arFootPxPlausible,
+    AR_SPRITE,
+    arFootAngleFromDisplayPoints,
+    arFootAngleFromLandmarks,
+    arShoeDisplayYaw,
+    AR_MASK,
+    arFootFromSegMask,
+    arPcaFootAxis,
+    arLandmarkFollowActive,
+    filterAngleOneEuro
   };
 }
 
@@ -163,6 +415,15 @@ function landmarkConfident(p, minVis = 0.35, minPresence = 0.35) {
   const vis = p.visibility == null ? 1 : p.visibility;
   const presence = p.presence == null ? 1 : p.presence;
   return vis >= minVis && presence >= minPresence;
+}
+
+// Compact visibility/presence readout for the tracking debug overlay.
+function scoreOf(p) {
+  if (!p) return null;
+  return {
+    vis: p.visibility == null ? 1 : p.visibility,
+    presence: p.presence == null ? 1 : p.presence
+  };
 }
 
 // Load a CORS-enabled copy so the canvas stays untainted and pixels are
@@ -880,7 +1141,12 @@ class OneEuroFilter {
       this.tPrev = t;
       return x;
     }
-    const dt = Math.min(Math.max((t - this.tPrev) / 1000, 1e-3), 0.1);
+    // dt is floored at 8ms rather than 1ms. alpha = 1/(1 + tau/dt), so a 1ms dt
+    // at the default cutoff gives alpha ~= 0.009: the output stops following
+    // the input and the overlay reads as frozen. Two filter calls landing in the
+    // same millisecond (duplicate frame callback, back-to-back detects) were
+    // enough to trigger it.
+    const dt = Math.min(Math.max((t - this.tPrev) / 1000, 0.008), 0.1);
     this.tPrev = t;
     const dx = (x - this.xPrev) / dt;
     const aD = this._alpha(this.dCutoff, dt);
@@ -936,12 +1202,26 @@ class EnhancedVirtualTryOn {
     this.userPlaced = false; // recovery overlay only after intentional drag
     this.showPose = false;
     this.shoeOnFoot = 'right';
+    this.footOnlyRejectStreak = 0;
+    this.closeupAssistUsed = false;
+    this.manualAssistReady = false;
+    this.poseDebug = null;
+    this.maskDebug = null;
     this.currentShoe = null;
     this.pose = null;                 // legacy unused for try-on; height uses separate class
     this.poseLandmarker = null;       // Phase 2 MediaPipe Tasks Vision
     this.poseBusy = false;
     this.lastVideoDetectTime = -1;
+    this.lastDetectAt = 0;
+    this.lastDetectTs = 0;
+    this.detectTimes = [];
+    this.detectErrorStreak = 0;
+    this.lastDetectError = null;
+    this.detectPumpActive = false;
+    this.detectPumpToken = 0;
     this.frameId = null;
+    this.loopToken = 0;
+    this.loopErrorStreak = 0;
     this.lastLandmarks = null;
     this.lastWorldLandmarks = null;
     this.trackMode = 'none'; // pose | closeup | recovery | none
@@ -951,6 +1231,7 @@ class EnhancedVirtualTryOn {
     this.shadowEl = null;
     this.lostTrackFrames = 0;
     this.lastFoot = null;
+    this.lastDisplayYaw = null;
     this.lastTrackAt = 0;
     this.manualPlacement = null;
     this.isDragging = false;
@@ -992,6 +1273,7 @@ class EnhancedVirtualTryOn {
     this.jitterPoints = [];
     this.qualityMetrics = {
       fps: 0,
+      detectHz: 0,
       jitterPx: 0,
       lastReacquireMs: null,
       compositeActive: false,
@@ -1003,15 +1285,32 @@ class EnhancedVirtualTryOn {
     this.wasTracking = false;
     this.compositeFrameSkip = 0;
     this.perfMode = false;
+    this._maskPerfSkip = 0;
 
     this.footFilters = {
-      x: new OneEuroFilter(1.4, 0.03),
-      y: new OneEuroFilter(1.4, 0.03),
+      // Higher beta than the other channels: position must widen its cutoff
+      // quickly with speed, otherwise a quickly moving foot outruns the overlay.
+      x: new OneEuroFilter(1.4, 0.05),
+      y: new OneEuroFilter(1.4, 0.05),
       w: new OneEuroFilter(0.8, 0.01),
       h: new OneEuroFilter(0.8, 0.01),
       pitch: new OneEuroFilter(0.8, 0.01),
       roll: new OneEuroFilter(0.8, 0.01),
-      angle: new OneEuroFilter(1.0, 0.02)
+      angle: new OneEuroFilter(AR_QUALITY.FOLLOW_ANGLE_MIN_CUTOFF, AR_QUALITY.FOLLOW_ANGLE_BETA)
+    };
+
+    // Smooths the close-up (landmark-free) patch tracker's raw per-frame
+    // output. That tracker searches a coarse 2px-step grid, so its raw x/y/
+    // scale can read as a slight stepped/jumpy motion; smoothing here only
+    // touches the RENDERED position, never the search anchor itself (see
+    // closeupTrackStep), so tracking accuracy is unaffected — only playback
+    // smoothness. Deliberately does NOT add any pitch/roll — this tracker has
+    // no depth data, and faking tilt from motion was already tried and
+    // reverted elsewhere (see the note in applyFootToShoe).
+    this.closeupFilters = {
+      x: new OneEuroFilter(1.6, 0.025),
+      y: new OneEuroFilter(1.6, 0.025),
+      scale: new OneEuroFilter(1.0, 0.015)
     };
 
     // Phase 2 close-up similarity tracker: translation + rotation + scale on a
@@ -1065,6 +1364,7 @@ class EnhancedVirtualTryOn {
     this.rotateRightBtn?.addEventListener('click', () => this.adjustAngle(15));
     window.addEventListener('resize', () => this.handleResize());
     this.setupManualDrag();
+    this.setupFootGuideTap();
     this.updateFacingToggleLabel();
   }
 
@@ -1110,6 +1410,11 @@ class EnhancedVirtualTryOn {
     this.userPlaced = false;
     this.shoeSpriteReady = false;
     this.arModelReady = false;
+    this.footOnlyRejectStreak = 0;
+    this.closeupAssistUsed = false;
+    this.manualAssistReady = false;
+    this.poseDebug = null;
+    this.maskDebug = null;
     // Reset to the accurate photo cutout each time a shoe is opened, rather
     // than carrying over a previous "generic 3D preview" choice — avoids the
     // user forgetting it's enabled and mistaking the placeholder for the shoe.
@@ -1123,14 +1428,20 @@ class EnhancedVirtualTryOn {
     this.closeupLostFrames = 0;
     this.trackMode = 'none';
     this.lastVideoDetectTime = -1;
+    this.lastDetectAt = 0;
+    this.detectTimes = [];
+    this.detectErrorStreak = 0;
+    this.lastDetectError = null;
     this.frameTimes = [];
     this.jitterPoints = [];
     this.lostAt = null;
     this.wasTracking = false;
     this.compositeFrameSkip = 0;
     this.perfMode = false;
+    this._maskPerfSkip = 0;
     this.qualityMetrics = {
       fps: 0,
+      detectHz: 0,
       jitterPx: 0,
       lastReacquireMs: null,
       compositeActive: false,
@@ -1145,7 +1456,7 @@ class EnhancedVirtualTryOn {
     this.hideError();
     this.setFootGuideVisible(true);
     this.clearCompositeLayers();
-    this.setArStatus('Point camera at foot + lower leg — shoe appears sharp when locked');
+    this.setArStatus('Point camera at foot + shin — tap guide on foot-only close-up to place shoe');
     try {
       await this.ensurePose();
       if (openToken !== this.arLoadToken || !this.modal?.classList.contains('show')) return;
@@ -1155,7 +1466,7 @@ class EnhancedVirtualTryOn {
         return;
       }
       this.ensureShoeElement();
-      this.loop();
+      this.startLoop();
     } catch (err) {
       this.showError(err);
     }
@@ -1164,6 +1475,7 @@ class EnhancedVirtualTryOn {
   close() {
     if (this.frameId) cancelAnimationFrame(this.frameId);
     this.frameId = null;
+    this.loopToken++;
     this.stopCamera();
     this.modal?.classList.remove('show');
     this.currentShoe = null;
@@ -1682,9 +1994,14 @@ class EnhancedVirtualTryOn {
     this.isCameraOn = true;
     this.video.style.transform = this.isMirrored ? 'scaleX(-1)' : 'scaleX(1)';
     this.handleResize();
+    // Re-arm per-frame detection for this track; the previous pump (if any) is
+    // invalidated by the token bump so a swapped camera cannot leave two pumps.
+    this.stopFrameDetectPump();
+    this.startFrameDetectPump();
   }
 
   stopCamera() {
+    this.stopFrameDetectPump();
     if (this.stream) {
       this.stream.getTracks().forEach(t => t.stop());
       this.stream = null;
@@ -1725,6 +2042,24 @@ class EnhancedVirtualTryOn {
     if (!this.footGuideEl) return;
     this.footGuideEl.classList.toggle('is-hidden', !visible);
     this.footGuideEl.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    if (!visible) this.setFootGuideTappable(false);
+  }
+
+  setFootGuideTappable(tappable) {
+    if (!this.footGuideEl) return;
+    this.footGuideEl.classList.toggle('is-tappable', !!tappable);
+    this.footGuideEl.setAttribute('aria-label',
+      tappable ? 'Tap to place shoe on foot' : 'Foot framing guide');
+  }
+
+  setupFootGuideTap() {
+    if (!this.footGuideEl) return;
+    this.footGuideEl.addEventListener('pointerdown', (e) => {
+      if (!this.manualAssistReady || this.userPlaced || this.isDragging) return;
+      e.stopPropagation();
+      e.preventDefault();
+      this.placeShoeFromAssist();
+    });
   }
 
   toggleMirror() {
@@ -1736,6 +2071,9 @@ class EnhancedVirtualTryOn {
   togglePose() {
     this.showPose = !this.showPose;
     this.poseToggle?.classList.toggle('active', this.showPose);
+    // Debug canvas sits under the foot guide (z=5) by default — raise it while
+    // tracking readout is on so H/T markers and numbers stay readable.
+    if (this.canvas) this.canvas.style.zIndex = this.showPose ? '6' : '';
   }
 
   // Switches the visible overlay sprite between the accurate 2D product-photo
@@ -1804,13 +2142,44 @@ class EnhancedVirtualTryOn {
     }
   }
 
-  loop() {
+  // A second open() used to start a second rAF chain that close() could not
+  // cancel (only one frameId is stored), leaving an orphan chain competing for
+  // the same detector.
+  startLoop() {
+    if (this.frameId) cancelAnimationFrame(this.frameId);
+    this.frameId = null;
+    this.loopToken++;
+    this.loop(this.loopToken);
+  }
+
+  loop(token = this.loopToken) {
+    if (token !== this.loopToken) return;
     if (!this.modal?.classList.contains('show')) return;
+    // Everything below runs inside try/finally: before this, a single throw in
+    // compositing/rendering skipped the requestAnimationFrame at the bottom and
+    // permanently killed the chain — the shoe stayed visible, frozen at its
+    // last tracked position, with no error surfaced.
+    try {
+      this.loopBody();
+    } catch (err) {
+      this.loopErrorStreak = (this.loopErrorStreak || 0) + 1;
+      if (this.loopErrorStreak === 1 || this.loopErrorStreak % 60 === 0) {
+        console.warn('[AR] render loop error', err);
+      }
+    } finally {
+      this.frameId = requestAnimationFrame(() => this.loop(token));
+    }
+  }
+
+  loopBody() {
     const now = performance.now();
     this.updateQualityMetrics(now);
     this.runPoseDetect();
 
-    const poseLocked = this.trackMode === 'pose' && Date.now() - this.lastTrackAt < AR_QUALITY.POSE_HOLD_MS;
+    // Phase 5: frame-based follow — re-render smoothFoot every rAF while locked;
+    // coast only for ≤COAST_FRAMES missed detects (not foot-only rejects).
+    const poseLocked = arLandmarkFollowActive(
+      this.trackMode, this.smoothFoot, this.lostTrackFrames);
     const closeupLocked = this.trackMode === 'closeup' && this.regionActive;
     const hasSprite = this.arModelReady || this.shoeCanvas || this.shoeImg;
     const trackingNow = poseLocked || closeupLocked;
@@ -1827,7 +2196,13 @@ class EnhancedVirtualTryOn {
       tf.angle += this.manualAngle;
       this.applyFootToShoe(tf);
       if (this.shouldRunComposite()) this.updateFootComposite(tf, this.lastLandmarks);
-      this.setArStatus(this.qualityStatus('Pose lock + PBR composite'));
+      const lockLabel = this.trackMode === 'mask'
+        ? 'Mask track lock'
+        : (this.trackMode === 'closeup-pose'
+          ? 'Close-up pose lock'
+          : 'Pose lock + PBR composite');
+      const coastSuffix = this.lostTrackFrames > 0 ? ` · coast×${this.lostTrackFrames}` : '';
+      this.setArStatus(this.qualityStatus(lockLabel + coastSuffix));
     } else if (closeupLocked && this.manualPlacement && hasSprite) {
       this.shoeObject.style.display = 'block';
       this.shoeObject.classList.remove('manual-mode');
@@ -1847,19 +2222,33 @@ class EnhancedVirtualTryOn {
       this.applyFootToShoe(this.manualPlacement);
       this.clearCompositeLayers();
       this.qualityMetrics.compositeActive = false;
-      this.setArStatus(this.bodyDetected
-        ? 'Recovery mode — drag onto foot to reacquire (target ≤500ms).'
-        : 'Recovery mode — show lower leg for pose lock, or drag onto foot.');
+      this.setArStatus(this.closeupAssistUsed && !this.regionActive
+        ? 'Placed — adjust rotate/size · drag to refine · step back for auto lock'
+        : (this.bodyDetected
+          ? 'Recovery mode — drag onto foot to reacquire (target ≤500ms).'
+          : 'Recovery mode — show lower leg for pose lock, or drag onto foot.'));
     } else {
       if (this.shoeObject) this.shoeObject.style.display = 'none';
       this.clearCompositeLayers();
       this.qualityMetrics.compositeActive = false;
       this.setFootGuideVisible(true);
-      this.setArStatus('Point camera at foot + lower leg for auto pose lock…');
+      if (this.manualAssistReady) {
+        this.setFootGuideTappable(true);
+        this.setArStatus('Foot close-up — tap guide to place shoe once, or step back for shin');
+      } else {
+        this.setFootGuideTappable(false);
+        const assistHint = this.footOnlyRejectStreak >= AR_MASK.MIN_REJECT_STREAK
+          ? 'Foot close-up — trying mask track, or step back for shin…'
+          : 'Point camera at foot + lower leg for auto pose lock…';
+        this.setArStatus(assistHint);
+      }
     }
 
+    // Last thing drawn each frame so neither the composite (which clears the
+    // canvas mid-frame) nor the unlocked-state clear can wipe it.
+    this.drawTrackingDebug();
+
     this.noteTrackingEdge(trackingNow, now);
-    this.frameId = requestAnimationFrame(() => this.loop());
   }
 
   updateQualityMetrics(now = performance.now()) {
@@ -1868,10 +2257,12 @@ class EnhancedVirtualTryOn {
     const fps = arComputeFps(this.frameTimes);
     const jitterPx = arComputeJitterPx(this.jitterPoints);
     this.qualityMetrics.fps = fps;
+    this.qualityMetrics.detectHz = this.detectHz();
     this.qualityMetrics.jitterPx = jitterPx;
     this.qualityMetrics.glbActive = !!this.arModelReady;
     this.qualityMetrics.compositeActive =
-      (this.trackMode === 'pose' || this.trackMode === 'closeup');
+      (this.trackMode === 'pose' || this.trackMode === 'closeup-pose'
+        || this.trackMode === 'mask' || this.trackMode === 'closeup');
     this.qualityMetrics.passed = arQualityPassed(this.qualityMetrics);
     this.qualityMetrics.mode = this.perfMode ? 'perf' : 'quality';
 
@@ -1890,6 +2281,9 @@ class EnhancedVirtualTryOn {
       this.footFilters.h.minCutoff = 0.8;
       this.footFilters.pitch.minCutoff = 0.8;
       this.footFilters.roll.minCutoff = 0.8;
+      // Angle filter was ratcheted with the rest but never restored — rotation
+      // stayed over-smoothed after a jitter spike until the try-on was reopened.
+      this.footFilters.angle.minCutoff = AR_QUALITY.FOLLOW_ANGLE_MIN_CUTOFF;
     }
   }
 
@@ -1917,7 +2311,12 @@ class EnhancedVirtualTryOn {
     const fps = m.fps ? m.fps.toFixed(0) : '—';
     const jit = m.jitterPx != null ? m.jitterPx.toFixed(1) : '—';
     const reac = m.lastReacquireMs != null ? `${Math.round(m.lastReacquireMs)}ms` : '—';
-    return `${prefix} · ${gate} · ${fps} FPS · ${jit}px jitter · reacquire ${reac}${this.perfMode ? ' · perf mode' : ''}`;
+    // Detect Hz is reported separately from render FPS so a frozen overlay can
+    // be told apart from a slow one: a live render with 0 Hz detect means the
+    // shoe is being redrawn from a stale pose, not tracking.
+    const hz = m.detectHz ? m.detectHz.toFixed(0) : '0';
+    const detect = this.detectErrorStreak > 0 ? `detect ERR` : `${hz} Hz track`;
+    return `${prefix} · ${gate} · ${fps} FPS · ${detect} · ${jit}px jitter · reacquire ${reac}${this.perfMode ? ' · perf mode' : ''}`;
   }
 
   recordJitterSample(foot) {
@@ -1926,24 +2325,100 @@ class EnhancedVirtualTryOn {
     if (this.jitterPoints.length > AR_QUALITY.JITTER_SAMPLE) this.jitterPoints.shift();
   }
 
-  runPoseDetect() {
+  // Prefers requestVideoFrameCallback: it fires exactly once per decoded camera
+  // frame, which is the only reliable "there is new pixel data" signal. The old
+  // `video.currentTime !== lastVideoDetectTime` gate looked equivalent but is
+  // not — on several webcams (and after the facingMode fallback path)
+  // currentTime for a MediaStream advances coarsely or stalls while frames keep
+  // arriving, so detection stopped while the last smoothFoot kept being
+  // re-applied every rAF: the shoe stayed on screen frozen in place.
+  startFrameDetectPump() {
+    if (!this.video || typeof this.video.requestVideoFrameCallback !== 'function') return false;
+    const token = ++this.detectPumpToken;
+    const onFrame = () => {
+      if (token !== this.detectPumpToken) return;
+      if (!this.modal?.classList.contains('show')) return;
+      // Re-assert on every frame so that if the watchdog demoted the pump
+      // during a stall, a recovered pump re-suppresses the rAF fallback
+      // instead of both paths detecting in parallel.
+      this.detectPumpActive = true;
+      this.runPoseDetect(true);
+      try {
+        this.video.requestVideoFrameCallback(onFrame);
+      } catch (_) {
+        this.detectPumpActive = false;
+      }
+    };
+    try {
+      this.video.requestVideoFrameCallback(onFrame);
+      this.detectPumpActive = true;
+      // Start the stall clock now. Without this, lastDetectAt is still 0 on the
+      // first rAF tick, the watchdog reads it as a 220ms+ stall and demotes a
+      // pump that simply had not fired its first frame yet.
+      this.lastDetectAt = performance.now();
+      return true;
+    } catch (_) {
+      this.detectPumpActive = false;
+      return false;
+    }
+  }
+
+  stopFrameDetectPump() {
+    this.detectPumpToken++;
+    this.detectPumpActive = false;
+  }
+
+  // `fromFrameCallback` marks a call that is already known to carry a fresh
+  // frame. rAF-driven calls (the fallback path, and the stall watchdog) instead
+  // throttle on elapsed time so a stalled currentTime can never wedge tracking.
+  runPoseDetect(fromFrameCallback = false) {
     if (this.poseBusy || !this.isCameraOn || !this.video || this.video.readyState < 2) return;
     if (!this.poseLandmarker) return;
-    if (this.video.currentTime === this.lastVideoDetectTime) return;
+    const now = performance.now();
+    if (!fromFrameCallback) {
+      // Skip the rAF path entirely while the frame pump is healthy, except when
+      // it has gone quiet — then this becomes the recovery path.
+      const pumpStalled = now - this.lastDetectAt > AR_QUALITY.DETECT_STALL_MS;
+      if (this.detectPumpActive && !pumpStalled) return;
+      if (now - this.lastDetectAt < AR_QUALITY.DETECT_MIN_INTERVAL_MS) return;
+      if (pumpStalled && this.detectPumpActive) {
+        // The frame callback died (tab throttling, track replaced). Fall back to
+        // rAF-driven detection instead of freezing.
+        this.detectPumpActive = false;
+      }
+    }
     this.poseBusy = true;
+    this.lastDetectAt = now;
     this.lastVideoDetectTime = this.video.currentTime;
+    // MediaPipe rejects a timestamp that is not strictly greater than the
+    // previous one and then keeps erroring, so a single duplicate/backwards
+    // value would silently kill tracking for the rest of the session.
+    const ts = Math.max(now, this.lastDetectTs + 1);
+    this.lastDetectTs = ts;
     try {
-      const result = this.poseLandmarker.detectForVideo(this.video, performance.now());
+      const result = this.poseLandmarker.detectForVideo(this.video, ts);
+      this.detectErrorStreak = 0;
+      this.detectTimes.push(now);
+      if (this.detectTimes.length > AR_QUALITY.FPS_SAMPLE) this.detectTimes.shift();
       this.onPoseLandmarkerResult(result);
-    } catch (_) {
-      /* keep last good frame */
+    } catch (err) {
+      // Previously swallowed outright, which hid a permanently broken graph
+      // behind a shoe that simply stopped moving.
+      this.detectErrorStreak++;
+      if (this.detectErrorStreak === 1 || this.detectErrorStreak % 60 === 0) {
+        console.warn('[AR] pose detect failed', err);
+      }
+      this.lastDetectError = err?.message || String(err);
     } finally {
       this.poseBusy = false;
     }
   }
 
-  // Base shoe width scaled for a close-up foot shot (fills much more of the
-  // frame than a full-body capture would).
+  detectHz() {
+    return arComputeFps(this.detectTimes);
+  }
+
+  // Manual / template recovery only — pose/mask/closeup-pose size from footPx.
   baseShoeW() {
     const { w } = this.getOverlaySize();
     return Math.min(Math.max(w * 0.5, 220), 440);
@@ -1962,20 +2437,44 @@ class EnhancedVirtualTryOn {
     return 1.4;
   }
 
-  buildManualPlacement(x, y) {
-    const shoeW = this.baseShoeW() * this.manualScale;
-    return { x, y, shoeW, shoeH: shoeW / this.spriteAspect(), angle: this.manualAngle, tracked: false };
+  buildManualPlacement(x, y, extras = null) {
+    const assistBaseW = extras?._assistBaseW;
+    const shoeW = assistBaseW != null
+      ? assistBaseW * this.manualScale
+      : this.baseShoeW() * this.manualScale;
+    const base = {
+      x,
+      y,
+      shoeW,
+      shoeH: shoeW / this.spriteAspect(),
+      angle: this.manualAngle,
+      tracked: false
+    };
+    // Preserve assist/drag metadata (heel anchor, side, template track offsets)
+    // so rotate/size refresh does not jump the shoe from heel→center.
+    if (extras) {
+      if (extras.tracked != null) base.tracked = extras.tracked;
+      if (extras.heelFrac != null) base.heelFrac = extras.heelFrac;
+      if (extras.soleFrac != null) base.soleFrac = extras.soleFrac;
+      if (extras.side) base.side = extras.side;
+      if (extras.trackScale != null) base.trackScale = extras.trackScale;
+      if (extras.trackAngle != null) base.trackAngle = extras.trackAngle;
+      if (assistBaseW != null) base._assistBaseW = assistBaseW;
+    }
+    return base;
   }
 
   refreshManualPlacement() {
-    if (!this.userPlaced && this.trackMode !== 'pose' && this.trackMode !== 'closeup') {
+    if (!this.userPlaced && this.trackMode !== 'pose' && this.trackMode !== 'closeup-pose'
+      && this.trackMode !== 'mask' && this.trackMode !== 'closeup') {
       if (this.shoeObject) this.shoeObject.style.display = 'none';
       return;
     }
     const { w, h } = this.getOverlaySize();
-    const x = this.manualPlacement ? this.manualPlacement.x : w / 2;
-    const y = this.manualPlacement ? this.manualPlacement.y : h * 0.62;
-    this.manualPlacement = this.buildManualPlacement(x, y);
+    const prev = this.manualPlacement;
+    const x = prev ? prev.x : w / 2;
+    const y = prev ? prev.y : h * 0.62;
+    this.manualPlacement = this.buildManualPlacement(x, y, prev);
     if (this.shoeObject) {
       this.shoeObject.style.display = 'block';
       this.shoeObject.classList.add('manual-mode');
@@ -1999,7 +2498,7 @@ class EnhancedVirtualTryOn {
 
     const onPointerDown = (e) => {
       // Pose lock owns the shoe; only allow drag in recovery/close-up modes.
-      if (this.trackMode === 'pose' && Date.now() - this.lastTrackAt < AR_QUALITY.POSE_HOLD_MS) return;
+      if (arLandmarkFollowActive(this.trackMode, this.smoothFoot, this.lostTrackFrames)) return;
       const rect = this.overlayRoot.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -2057,13 +2556,17 @@ class EnhancedVirtualTryOn {
     this.lastLandmarks = landmarks;
     this.lastWorldLandmarks = world;
     this.bodyDetected = !!landmarks;
+    // Otherwise the debug overlay keeps showing the last pose after the model
+    // stops returning one, which reads as a lock that is still alive.
+    if (!landmarks) this.poseDebug = null;
     this.captureSegmentationMask(result);
 
     if (this.ctx && this.canvas) {
       // Erase/pose drawing is owned by updateFootComposite during lock.
       // When unlocked, clear so stale erase patches do not linger.
-      if (this.trackMode !== 'pose' && this.trackMode !== 'closeup') {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      if (this.trackMode !== 'pose' && this.trackMode !== 'closeup-pose'
+        && this.trackMode !== 'mask' && this.trackMode !== 'closeup') {
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         if ((this.showPose) && landmarks) this.drawPose(landmarks);
       }
     }
@@ -2326,7 +2829,7 @@ class EnhancedVirtualTryOn {
         const gy = Math.round(cy + lx * sin + ly * cos);
         if (gx < 0 || gy < 0 || gx >= this.trackW || gy >= this.trackH) {
           data[y * tw + x] = 0;
-        } else {
+    } else {
           data[y * tw + x] = gray[gy * this.trackW + gx];
         }
       }
@@ -2368,6 +2871,9 @@ class EnhancedVirtualTryOn {
     this.closeupLostFrames = 0;
     this.trackMode = 'closeup';
     this.lastTrackAt = Date.now();
+    // Fresh lock — reset so smoothing doesn't drag in lag/history from
+    // wherever the shoe was previously tracking before this drag.
+    Object.values(this.closeupFilters).forEach(f => f.reset());
   }
 
   // Legacy name used by older call sites — route to Phase 2 close-up capture.
@@ -2477,12 +2983,18 @@ class EnhancedVirtualTryOn {
 
     this.closeupLostFrames = 0;
     const { w: cw, h: ch } = this.getOverlaySize();
-    this.manualPlacement.x += bestDx * (cw / this.trackW);
-    this.manualPlacement.y += bestDy * (ch / this.trackH);
-    this.manualPlacement.x = Math.max(0, Math.min(cw, this.manualPlacement.x));
-    this.manualPlacement.y = Math.max(0, Math.min(ch, this.manualPlacement.y));
-    this.manualPlacement.trackAngle = bestAngle;
-    this.manualPlacement.trackScale = Math.min(Math.max(bestScale, 0.7), 1.45);
+    const rawX = this.manualPlacement.x + bestDx * (cw / this.trackW);
+    const rawY = this.manualPlacement.y + bestDy * (ch / this.trackH);
+    const clampedScale = Math.min(Math.max(bestScale, 0.7), 1.45);
+    const nowMs = performance.now();
+    // Smooth only the RENDERED x/y/angle/scale — the coarse 2px-step search
+    // grid otherwise makes real (correctly tracked) motion read as a slight
+    // stepped jitter. The search anchor (template.cx/cy/angle/scale below)
+    // stays on the raw values so tracking accuracy itself is unaffected.
+    this.manualPlacement.x = Math.max(0, Math.min(cw, this.closeupFilters.x.filter(rawX, nowMs)));
+    this.manualPlacement.y = Math.max(0, Math.min(ch, this.closeupFilters.y.filter(rawY, nowMs)));
+    this.manualPlacement.trackAngle = smoothAngleDeg(this.manualPlacement.trackAngle || 0, bestAngle, 0.45);
+    this.manualPlacement.trackScale = this.closeupFilters.scale.filter(clampedScale, nowMs);
     this.recordJitterSample(this.manualPlacement);
 
     this.template.cx = candCx;
@@ -2500,11 +3012,11 @@ class EnhancedVirtualTryOn {
   }
 
   footPositionFromPose(landmarks, side, worldLandmarks = null) {
-    const isLeft = side === 'left';
-    const ki = isLeft ? this.landmarks.LEFT_KNEE : this.landmarks.RIGHT_KNEE;
-    const ai = isLeft ? this.landmarks.LEFT_ANKLE : this.landmarks.RIGHT_ANKLE;
-    const hi = isLeft ? this.landmarks.LEFT_HEEL : this.landmarks.RIGHT_HEEL;
-    const fi = isLeft ? this.landmarks.LEFT_FOOT_INDEX : this.landmarks.RIGHT_FOOT_INDEX;
+      const isLeft = side === 'left';
+      const ki = isLeft ? this.landmarks.LEFT_KNEE : this.landmarks.RIGHT_KNEE;
+      const ai = isLeft ? this.landmarks.LEFT_ANKLE : this.landmarks.RIGHT_ANKLE;
+      const hi = isLeft ? this.landmarks.LEFT_HEEL : this.landmarks.RIGHT_HEEL;
+      const fi = isLeft ? this.landmarks.LEFT_FOOT_INDEX : this.landmarks.RIGHT_FOOT_INDEX;
 
     const knee = landmarks[ki];
     const ankle = landmarks[ai];
@@ -2517,23 +3029,83 @@ class EnhancedVirtualTryOn {
     const { w, h } = this.getOverlaySize();
     const map = getVideoCoverMapping(this.video, w, h);
 
-    // Heel + toe required. Ankle+toe alone drifted when the user held the ankle.
     const heelOk = landmarkConfident(heel, 0.35);
     const toeOk = landmarkConfident(toe, 0.35);
     const ankleOk = landmarkConfident(ankle, 0.40);
     const kneeOk = landmarkConfident(knee, 0.45);
-    if (!heelOk || !toeOk) return null;
-    if (!ankleOk && !kneeOk) return null;
 
-    // Anchor = heel in DISPLAY pixels.
+    if (!this.poseDebug) this.poseDebug = {};
+    const dbg = {
+      heel: scoreOf(heel), toe: scoreOf(toe),
+      ankle: scoreOf(ankle), knee: scoreOf(knee),
+      heelOk, toeOk, ankleOk, kneeOk,
+      reject: null,
+      footOnly: false,
+      poseMode: null
+    };
+    this.poseDebug[side] = dbg;
+
+    if (!heelOk || !toeOk) {
+      dbg.reject = !heelOk && !toeOk ? 'heel+toe weak' : (!heelOk ? 'heel weak' : 'toe weak');
+      return null;
+    }
+    if (!ankleOk) {
+      dbg.reject = 'ankle weak';
+      dbg.footOnly = true;
+      return null;
+    }
+
     const heelC = landmarkToContainer(heel, map, w, this.isMirrored);
     const toeC = landmarkToContainer(toe, map, w, this.isMirrored);
-    const angle = Math.atan2(toeC.y - heelC.y, toeC.x - heelC.x) * (180 / Math.PI);
+    const ankleC = landmarkToContainer(ankle, map, w, this.isMirrored);
+    const kneeC = kneeOk ? landmarkToContainer(knee, map, w, this.isMirrored) : null;
+    const angle = arFootAngleFromLandmarks(heel, toe, map, w, this.isMirrored);
     const footPx = Math.hypot(toeC.x - heelC.x, toeC.y - heelC.y);
-    const anchorX = heelC.x;
-    const anchorY = heelC.y;
+    const shinPx = kneeC ? Math.hypot(ankleC.x - kneeC.x, ankleC.y - kneeC.y) : 0;
+    const heelAnklePx = Math.hypot(heelC.x - ankleC.x, heelC.y - ankleC.y);
 
-    // World-landmark pitch/roll when available (meters, hip-origin).
+    dbg.heelC = heelC;
+    dbg.toeC = toeC;
+    dbg.ankleC = ankleC;
+    dbg.kneeC = kneeC;
+    dbg.footPx = footPx;
+    dbg.shinPx = shinPx;
+    dbg.angle = angle;
+
+    const minFoot = w * AR_QUALITY.MIN_FOOT_PX_FRAC;
+    const maxFoot = w * AR_QUALITY.MAX_FOOT_PX_FRAC;
+    if (footPx < minFoot) {
+      dbg.reject = `footPx too small (${footPx.toFixed(0)}<${minFoot.toFixed(0)})`;
+      dbg.footOnly = true;
+      dbg.clamped = 'min';
+      return null;
+    }
+    if (footPx > maxFoot) {
+      dbg.reject = `footPx too large (${footPx.toFixed(0)}>${maxFoot.toFixed(0)})`;
+      return null;
+    }
+    if (heelAnklePx > Math.max(footPx * 0.85, w * 0.1)) {
+      dbg.reject = 'heel far from ankle';
+      dbg.footOnly = true;
+      return null;
+    }
+
+    // Phase 1: split full pose (shin visible) vs close-up pose (large foot, no knee).
+    const closeupPose = !kneeOk;
+    dbg.poseMode = closeupPose ? 'closeup-pose' : 'pose';
+
+    if (!closeupPose) {
+      if (shinPx > 8) {
+        const ratio = footPx / shinPx;
+        dbg.footShinRatio = ratio;
+        if (ratio < AR_QUALITY.MIN_FOOT_SHIN_RATIO || ratio > AR_QUALITY.MAX_FOOT_SHIN_RATIO) {
+          dbg.reject = `foot/shin ratio ${ratio.toFixed(2)}`;
+          dbg.footOnly = true;
+          return null;
+        }
+      }
+    }
+
     let pitch = 0;
     let roll = 0;
     if (worldHeel && worldToe && landmarkConfident(worldHeel, 0.3) && landmarkConfident(worldToe, 0.3)) {
@@ -2547,18 +3119,26 @@ class EnhancedVirtualTryOn {
       roll = Math.max(-10, Math.min(10, (worldAnkle.x - worldHeel.x) * 40));
     }
 
-    // Cover bare foot length with a small margin — avoid overshooting into shin.
-    const shoeW = footPx > 8
-      ? Math.min(Math.max(footPx * 1.18, w * 0.18), w * 0.55)
-      : Math.min(Math.max(w * 0.32, 140), w * 0.48);
+    const maxShoeFrac = closeupPose
+      ? AR_QUALITY.CLOSEUP_POSE_MAX_SHOE_W_FRAC
+      : 0.55;
+    const shoeW = closeupPose
+      ? Math.min(footPx * 1.18, w * maxShoeFrac)
+      : Math.min(Math.max(footPx * 1.18, w * 0.16), w * maxShoeFrac);
     const shoeH = shoeW / this.spriteAspect();
-    const confidence = Math.min(1, (
-      0.4 + (ankleOk ? 0.25 : 0) + (kneeOk ? 0.15 : 0) + Math.min(0.2, footPx / (w * 0.5) * 0.2)
-    ));
+    const confidence = closeupPose
+      ? Math.min(1, 0.52 + Math.min(0.35, footPx / (w * 0.45) * 0.35))
+      : Math.min(1, (
+        0.58 + Math.min(0.25, footPx / (w * 0.45) * 0.25) + Math.min(0.17, shinPx / (h * 0.35) * 0.17)
+      ));
+
+    dbg.shoeW = shoeW;
+    dbg.confidence = confidence;
+    dbg.clamped = footPx * 1.18 > w * maxShoeFrac ? 'max' : null;
 
     return {
-      x: anchorX,
-      y: anchorY,
+      x: heelC.x,
+      y: heelC.y,
       shoeW,
       shoeH,
       angle,
@@ -2566,6 +3146,7 @@ class EnhancedVirtualTryOn {
       roll,
       confidence,
       tracked: true,
+      closeupPose,
       side: isLeft ? 'left' : 'right',
       heelFrac: 0.12,
       soleFrac: 0.90
@@ -2590,23 +3171,20 @@ class EnhancedVirtualTryOn {
   }
 
   smoothFootPosition(foot) {
-    if (!foot) {
+    if (!foot || (foot.confidence || 0) < 0.55) {
       this.lostTrackFrames++;
-      if (this.lostTrackFrames > AR_QUALITY.LOST_FRAMES_BEFORE_DROP) {
+      // Coast ≤ COAST_FRAMES on brief dropout / weak confidence; hard-drop after.
+      // LOST_FRAMES_BEFORE_DROP is kept equal to COAST_FRAMES so follow-active
+      // and smoothFoot lifetime stay in sync (Phase 5).
+      if (this.lostTrackFrames > AR_QUALITY.COAST_FRAMES) {
         this.smoothFoot = null;
-        if (this.trackMode === 'pose') this.trackMode = 'recovery';
+        if (this.trackMode === 'pose' || this.trackMode === 'closeup-pose' || this.trackMode === 'mask') {
+          this.trackMode = 'recovery';
+        }
         Object.values(this.footFilters).forEach(f => f.reset());
+        return null;
       }
-      // Coast briefly so reacquire can happen within ~500ms without a hard drop.
-      return this.smoothFoot && this.lostTrackFrames <= AR_QUALITY.COAST_FRAMES
-        ? this.smoothFoot
-        : null;
-    }
-    if ((foot.confidence || 0) < 0.55) {
-      this.lostTrackFrames++;
-      return this.smoothFoot && this.lostTrackFrames <= AR_QUALITY.COAST_FRAMES
-        ? this.smoothFoot
-        : null;
+      return this.smoothFoot || null;
     }
 
     this.lostTrackFrames = 0;
@@ -2617,16 +3195,16 @@ class EnhancedVirtualTryOn {
     const shoeH = this.footFilters.h.filter(foot.shoeH, t);
     const pitch = this.footFilters.pitch.filter(foot.pitch || 0, t);
     const roll = this.footFilters.roll.filter(foot.roll || 0, t);
-    const angle = this.smoothFoot
-      ? smoothAngleDeg(this.smoothFoot.angle, foot.angle, 0.32)
-      : foot.angle;
+    const angle = filterAngleOneEuro(this.footFilters.angle, foot.angle, t);
     this.smoothFoot = {
       x, y, shoeW, shoeH, angle, pitch, roll,
       confidence: foot.confidence,
       tracked: true,
       side: foot.side || this.shoeOnFoot,
       heelFrac: foot.heelFrac != null ? foot.heelFrac : 0.12,
-      soleFrac: foot.soleFrac != null ? foot.soleFrac : 0.90
+      soleFrac: foot.soleFrac != null ? foot.soleFrac : 0.90,
+      closeupPose: !!foot.closeupPose,
+      maskTrack: !!foot.maskTrack
     };
     this.recordJitterSample(this.smoothFoot);
     return this.smoothFoot;
@@ -2640,27 +3218,237 @@ class EnhancedVirtualTryOn {
     if (landmarks) {
       const side = this.pickBestFoot(landmarks, worldLandmarks);
       if (side) {
-        this.shoeOnFoot = side;
-        if (this.footToggle) {
+        // Only touch the DOM when the side actually flips; this used to rewrite
+        // innerHTML on every single detected frame.
+        if (side !== this.shoeOnFoot && this.footToggle) {
           this.footToggle.innerHTML =
             `<span class="material-icons-round">swap_horiz</span> ${side === 'left' ? 'Left Foot' : 'Right Foot'}`;
         }
+        this.shoeOnFoot = side;
         foot = this.footPositionFromPose(landmarks, side, worldLandmarks);
       }
     }
 
+    // Count foot-only / geometric rejects so close-up assist can kick in.
+    // Hard-drop coasting only for geometric foot-only fails — coasting a
+    // hallucinated ankle lock is the "blinks in the wrong place" bug. Brief
+    // weak visibility still uses normal coast so real foot+shin stays stable.
+    const dbgL = this.poseDebug?.left;
+    const dbgR = this.poseDebug?.right;
+    const footOnlyReject = !!(dbgL?.footOnly || dbgR?.footOnly);
+    if (!foot && footOnlyReject) {
+      this.footOnlyRejectStreak++;
+      this.smoothFoot = null;
+      this.lostTrackFrames = AR_QUALITY.COAST_FRAMES + 1;
+      if (this.trackMode === 'pose' || this.trackMode === 'closeup-pose' || this.trackMode === 'mask') {
+        this.trackMode = 'none';
+      }
+      Object.values(this.footFilters).forEach(f => f.reset());
+    } else if (foot) {
+      this.footOnlyRejectStreak = 0;
+    }
+
+    // Phase 3/5: when pose rejects foot-only framing, follow the person mask blob.
+    // In perf mode still run mask every other detect so the shoe keeps moving.
+    if (!foot && this.footOnlyRejectStreak >= AR_MASK.MIN_REJECT_STREAK && this.lastSegMask) {
+      const maskOk = !this.perfMode || (this._maskPerfSkip = (this._maskPerfSkip + 1) % 2) === 0;
+      if (maskOk) foot = this.footPositionFromSegMask();
+    }
+
+    if (foot && !foot.maskTrack) this.maskDebug = null;
+
     const smoothed = this.smoothFootPosition(foot);
     if (smoothed) {
-      this.lastTrackAt = Date.now();
-      this.manualPlacement = null;
-      this.regionActive = false;
-      this.trackMode = 'pose';
-      if (this.shoeObject) {
-        this.shoeObject.style.display = 'block';
-        this.shoeObject.classList.remove('manual-mode');
+      // Fresh measurement only: coast frames must not clear recovery/template
+      // state or treat assist absolute angle as a pose offset.
+      if (foot) {
+        this.lastTrackAt = Date.now();
+        // manualAngle is a user offset on pose lock (`tf.angle += manualAngle`).
+        // Assist stores absolute foot angle there for rotate UX — reset so a
+        // later pose lock does not double-apply that absolute angle.
+        this.manualAngle = 0;
+        this.manualPlacement = null;
+        this.regionActive = false;
+        this.template = null;
+        this.originalTemplate = null;
+        this.closeupAssistUsed = false;
+        this.manualAssistReady = false;
+        this.setFootGuideTappable(false);
+        if (foot.maskTrack) {
+          this.trackMode = 'mask';
+          if (foot.side && foot.side !== this.shoeOnFoot && this.footToggle) {
+            this.footToggle.innerHTML =
+              `<span class="material-icons-round">swap_horiz</span> ${foot.side === 'left' ? 'Left Foot' : 'Right Foot'}`;
+          }
+          if (foot.side) this.shoeOnFoot = foot.side;
+        } else if (foot.closeupPose) this.trackMode = 'closeup-pose';
+        else this.trackMode = 'pose';
+        if (this.shoeObject) {
+          this.shoeObject.style.display = 'block';
+          this.shoeObject.classList.remove('manual-mode');
+        }
       }
-      this.applyFootToShoe(smoothed);
+      return;
     }
+
+    this.maybeOfferManualAssist();
+  }
+
+  // Phase 3: PCA on the pose segmentation mask when landmarks are unusable.
+  footPositionFromSegMask() {
+    if (!this.lastSegMask || !this.video) return null;
+    const { w, h } = this.getOverlaySize();
+    const raw = arFootFromSegMask(this.lastSegMask, w, h, this.isMirrored);
+    if (!raw) {
+      this.maskDebug = { reject: 'mask blob failed gate' };
+      return null;
+    }
+    this.maskDebug = raw.debug;
+    return {
+      x: raw.x,
+      y: raw.y,
+      shoeW: raw.shoeW,
+      shoeH: raw.shoeW / this.spriteAspect(),
+      angle: raw.angle,
+      pitch: 0,
+      roll: 0,
+      confidence: raw.confidence,
+      tracked: true,
+      maskTrack: true,
+      side: raw.side || this.shoeOnFoot,
+      heelFrac: 0.12,
+      soleFrac: 0.90
+    };
+  }
+
+  // Phase 2: heel/toe hint for assist seeding — only when span is plausibly
+  // large (real foot), never from tiny hallucinated segments.
+  getLandmarkFootHint(side) {
+    const landmarks = this.lastLandmarks;
+    if (!landmarks || !this.video) return null;
+    const isLeft = side === 'left';
+    const hi = isLeft ? this.landmarks.LEFT_HEEL : this.landmarks.RIGHT_HEEL;
+    const fi = isLeft ? this.landmarks.LEFT_FOOT_INDEX : this.landmarks.RIGHT_FOOT_INDEX;
+    const heel = landmarks[hi];
+    const toe = landmarks[fi];
+    if (!landmarkConfident(heel, 0.35) || !landmarkConfident(toe, 0.35)) return null;
+
+    const { w, h } = this.getOverlaySize();
+    const map = getVideoCoverMapping(this.video, w, h);
+    const heelC = landmarkToContainer(heel, map, w, this.isMirrored);
+    const toeC = landmarkToContainer(toe, map, w, this.isMirrored);
+    const footPx = Math.hypot(toeC.x - heelC.x, toeC.y - heelC.y);
+    if (!arFootPxPlausible(footPx, w)) return null;
+
+    return {
+      x: heelC.x,
+      y: heelC.y,
+      angle: arFootAngleFromLandmarks(heel, toe, map, w, this.isMirrored),
+      footPx,
+      side: isLeft ? 'left' : 'right'
+    };
+  }
+
+  // Phase 4: foot-only framing — show tappable guide only; never auto-show shoe
+  // or start template tracking until the user taps (or drags in recovery).
+  maybeOfferManualAssist() {
+    if (this.manualAssistReady || this.userPlaced || this.isDragging) return;
+    if (this.trackMode === 'pose' || this.trackMode === 'closeup-pose'
+      || this.trackMode === 'mask' || this.trackMode === 'closeup') return;
+    if (!this.shoeSpriteReady || !(this.arModelReady || this.shoeCanvas || this.shoeImg)) return;
+    if (!this.openedAt || Date.now() - this.openedAt < AR_QUALITY.CLOSEUP_ASSIST_MS) return;
+    if (this.footOnlyRejectStreak < AR_QUALITY.CLOSEUP_ASSIST_REJECT_STREAK) return;
+
+    this.manualAssistReady = true;
+    this.setFootGuideVisible(true);
+    this.setFootGuideTappable(true);
+    this.setArStatus('Foot close-up — tap guide to place shoe once, or step back for shin');
+  }
+
+  getAssistPlacementHint() {
+    const { w, h } = this.getOverlaySize();
+    const other = this.shoeOnFoot === 'left' ? 'right' : 'left';
+    const landmark = this.getLandmarkFootHint(this.shoeOnFoot) || this.getLandmarkFootHint(other);
+    if (landmark) {
+      return {
+        x: landmark.x,
+        y: landmark.y,
+        angle: landmark.angle,
+        footPx: landmark.footPx,
+        side: landmark.side,
+        tracked: true,
+        shoeW: Math.min(landmark.footPx * 1.18, w * AR_QUALITY.CLOSEUP_POSE_MAX_SHOE_W_FRAC)
+      };
+    }
+    if (this.lastSegMask) {
+      const raw = arFootFromSegMask(this.lastSegMask, w, h, this.isMirrored);
+      if (raw) {
+        return {
+          x: raw.x,
+          y: raw.y,
+          angle: raw.angle,
+          side: raw.side || this.shoeOnFoot,
+          tracked: true,
+          shoeW: raw.shoeW
+        };
+      }
+    }
+    return {
+      x: w * 0.5,
+      y: h * 0.58,
+      angle: 0,
+      tracked: false,
+      shoeW: this.baseShoeW() * this.manualScale
+    };
+  }
+
+  buildAssistPlacement(hint) {
+    const shoeW = hint.shoeW ?? this.baseShoeW() * this.manualScale;
+    const tracked = !!hint.tracked;
+    return {
+      x: hint.x,
+      y: hint.y,
+      shoeW,
+      shoeH: shoeW / this.spriteAspect(),
+      angle: hint.angle ?? this.manualAngle,
+      tracked,
+      heelFrac: tracked ? 0.12 : 0.5,
+      soleFrac: tracked ? 0.90 : 0.88,
+      side: hint.side || this.shoeOnFoot,
+      trackScale: 1,
+      trackAngle: 0,
+      // Base width at manualScale=1 so size buttons scale from footPx, not 440cap.
+      _assistBaseW: shoeW / Math.max(this.manualScale, 1e-6)
+    };
+  }
+
+  placeShoeFromAssist() {
+    if (!this.manualAssistReady || this.userPlaced || this.isDragging) return;
+    if (!this.shoeSpriteReady || !(this.arModelReady || this.shoeCanvas || this.shoeImg)) return;
+
+    const hint = this.getAssistPlacementHint();
+    this.manualAssistReady = false;
+    this.setFootGuideTappable(false);
+    this.closeupAssistUsed = true;
+    this.manualScale = 1;
+    this.manualAngle = hint.angle ?? 0;
+    if (hint.side && hint.side !== this.shoeOnFoot) {
+      this.shoeOnFoot = hint.side;
+      if (this.footToggle) {
+        this.footToggle.innerHTML =
+          `<span class="material-icons-round">swap_horiz</span> ${hint.side === 'left' ? 'Left Foot' : 'Right Foot'}`;
+      }
+    }
+    this.userPlaced = true;
+    this.trackMode = 'assist';
+    this.manualPlacement = this.buildAssistPlacement(hint);
+    if (this.shoeObject) {
+      this.shoeObject.style.display = 'block';
+      this.shoeObject.classList.add('manual-mode');
+    }
+    this.setFootGuideVisible(false);
+    this.applyFootToShoe(this.manualPlacement);
+    this.setArStatus('Placed — adjust rotate/size · drag to refine · step back for auto lock');
   }
 
   applyFootToShoe(foot) {
@@ -2690,11 +3478,11 @@ class EnhancedVirtualTryOn {
     this.shoeObject.style.height = `${foot.shoeH}px`;
     this.shoeObject.style.transformOrigin = `${heelFrac * 100}% ${soleFrac * 100}%`;
     // Yaw on the DOM box around the heel; WebGL keeps a stable side-view mesh.
-    // The flattened rotateZ-only transform only makes sense while the WebGL
-    // canvas (its own 3D perspective) is the visible sprite — the flat photo
-    // cutout needs the CSS perspective tilt to read as sitting on the foot.
-    const yaw = foot.angle || 0;
+    const footSide = foot.side || this.shoeOnFoot;
+    const footAngle = foot.angle || 0;
     const showing3D = this.show3DPreview && this.arModelReady;
+    const yaw = arShoeDisplayYaw(footAngle, footSide, { showing3D });
+    this.lastDisplayYaw = yaw;
     this.shoeObject.style.transform = showing3D
       ? `rotateZ(${yaw}deg) scale(${pop})`
       : `perspective(700px) rotateZ(${yaw}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${pop})`;
@@ -2711,10 +3499,108 @@ class EnhancedVirtualTryOn {
     if (showing3D) this.renderArPrototype(foot);
 
     if (this.shadowEl) {
-      const shadowScale = Math.max(0.7, Math.min(1.3, foot.shoeW / 170));
+      // Shadow reacts to real, already-computed motion `speed` (the same
+      // signal driving `pop` above) — a soft/lighter shadow during fast
+      // movement, settling crisp when still. This is a size/opacity cue on
+      // the shadow only, not a tilt on the shoe itself, so it adds liveliness
+      // in close-up/manual mode (where tiltX is always 0 — no depth data)
+      // without reintroducing fake motion-based pitch on the shoe body.
+      const motion = speed / 26; // 0..1
+      const shadowScale = Math.max(0.7, Math.min(1.3, foot.shoeW / 170)) * (1 + motion * 0.12);
       this.shadowEl.style.transform = `translate(-50%, 0) scale(${shadowScale})`;
-      this.shadowEl.style.opacity = `${Math.max(0.2, 0.5 - Math.abs(tiltX) * 0.01)}`;
+      this.shadowEl.style.opacity = `${Math.max(0.18, 0.5 - Math.abs(tiltX) * 0.01 - motion * 0.14)}`;
     }
+  }
+
+  // Draws what the tracker actually believes, not just where the shoe ended up:
+  // the heel/toe/ankle/knee it selected, the box derived from them, and the
+  // numbers behind the decision. "Shoe in the wrong place" on its own cannot
+  // distinguish bad landmarks from bad placement math — this can.
+  drawTrackingDebug() {
+    if (!this.showPose || !this.ctx || !this.canvas) return;
+    const ctx = this.ctx;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    if (!w || !h) return;
+
+    const side = this.shoeOnFoot;
+    const dbg = this.poseDebug?.[side];
+
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.font = '13px monospace';
+    ctx.textBaseline = 'top';
+
+    const marker = (pt, label, color) => {
+      if (!pt) return;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(pt.x + 9, pt.y - 9, 16, 17);
+      ctx.fillStyle = color;
+      ctx.fillText(label, pt.x + 12, pt.y - 7);
+    };
+
+    if (dbg?.heelC && dbg?.toeC) {
+      ctx.strokeStyle = 'rgba(0, 200, 255, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(dbg.heelC.x, dbg.heelC.y);
+      ctx.lineTo(dbg.toeC.x, dbg.toeC.y);
+      ctx.stroke();
+    }
+    marker(dbg?.kneeC, 'K', 'rgba(180, 120, 255, 0.95)');
+    marker(dbg?.ankleC, 'A', 'rgba(255, 214, 0, 0.95)');
+    marker(dbg?.heelC, 'H', 'rgba(0, 200, 255, 0.95)');
+    marker(dbg?.toeC, 'T', 'rgba(52, 199, 89, 0.95)');
+
+    const md = this.maskDebug;
+    if (md?.heel && md?.toe) {
+      ctx.strokeStyle = 'rgba(255, 105, 180, 0.95)';
+      ctx.beginPath();
+      ctx.moveTo(md.heel.x, md.heel.y);
+      ctx.lineTo(md.toe.x, md.toe.y);
+      ctx.stroke();
+      marker(md.heel, 'Mh', 'rgba(255, 105, 180, 0.95)');
+      marker(md.toe, 'Mt', 'rgba(255, 180, 220, 0.95)');
+    }
+
+    // The box the DOM overlay is currently using, so a mismatch between the
+    // landmarks and the rendered shoe is visible in one glance.
+    const f = this.smoothFoot;
+    if (f) {
+      const hf = f.heelFrac != null ? f.heelFrac : 0.12;
+      const sf = f.soleFrac != null ? f.soleFrac : 0.90;
+      ctx.strokeStyle = 'rgba(255, 77, 0, 0.9)';
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(f.x - f.shoeW * hf, f.y - f.shoeH * sf, f.shoeW, f.shoeH);
+      ctx.setLineDash([]);
+    }
+
+    const pct = (s) => (s ? `${s.vis.toFixed(2)}/${s.presence.toFixed(2)}` : '—');
+    const maskLine = md?.reject
+      ? `MASK: ${md.reject}`
+      : (md?.footPx
+        ? `MASK · area ${(md.areaFrac * 100).toFixed(0)}%  footPx ${md.footPx.toFixed(0)}  elong ${md.elongation.toFixed(1)}`
+        : null);
+    const poseLine = dbg?.reject
+      ? `REJECTED: ${dbg.reject}${dbg.footOnly ? ' · FOOT-ONLY' : ''}`
+      : `${dbg?.poseMode === 'closeup-pose' ? 'CLOSEUP-POSE · ' : ''}footPx ${dbg?.footPx?.toFixed(0) ?? '—'}  shin ${dbg?.shinPx?.toFixed(0) ?? '—'}  shoeW ${dbg?.shoeW?.toFixed(0) ?? '—'}${dbg?.clamped ? ` (CLAMPED ${dbg.clamped})` : ''}  ang ${dbg?.angle?.toFixed(0) ?? '—'}→yaw ${this.lastDisplayYaw?.toFixed(0) ?? '—'}  conf ${dbg?.confidence?.toFixed(2) ?? '—'}`;
+    const lines = [
+      `panel ${w}x${h}  video ${this.video?.videoWidth || 0}x${this.video?.videoHeight || 0}  mirror ${this.isMirrored}`,
+      `mode ${this.trackMode}  side ${side}  follow ${this.lostTrackFrames > 0 ? `coast×${this.lostTrackFrames}` : 'live'}  detect ${this.detectHz().toFixed(0)}Hz${this.detectErrorStreak ? ' ERR' : ''}  footOnly×${this.footOnlyRejectStreak || 0}`,
+      dbg
+        ? `vis/pres  H ${pct(dbg.heel)}  T ${pct(dbg.toe)}  A ${pct(dbg.ankle)}  K ${pct(dbg.knee)}`
+        : 'no landmarks for this side',
+      this.trackMode === 'mask' && maskLine ? maskLine : poseLine
+    ];
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+    ctx.fillRect(8, 8, Math.min(w - 16, 620), lines.length * 18 + 12);
+    ctx.fillStyle = '#fff';
+    lines.forEach((line, i) => ctx.fillText(line, 16, 14 + i * 18));
+    ctx.restore();
   }
 
   drawPose(landmarks) {

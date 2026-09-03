@@ -29,7 +29,7 @@
   <!-- Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20260810c">
 </head>
 <body>
   <!-- Theme Toggle -->
@@ -88,7 +88,7 @@
           <canvas class="try-on-occlusion-canvas" id="tryOnOcclusionCanvas"></canvas>
           <div class="try-on-foot-guide" id="tryOnFootGuide" aria-hidden="true">
             <div class="try-on-foot-guide-frame"></div>
-            <p class="try-on-foot-guide-text">Point camera at <strong>one foot + lower leg</strong><br>Shoe appears only when locked</p>
+            <p class="try-on-foot-guide-text">Best: <strong>one foot + lower leg / shin</strong><br>Foot-only: tap guide when offered to place shoe once</p>
           </div>
         </div>
         
@@ -97,11 +97,11 @@
           <span class="try-on-error-text"></span>
         </div>
 
-        <p id="tryOnArStatus" class="try-on-ar-status">Use rear camera · point at foot + lower leg — shoe appears when locked</p>
+        <p id="tryOnArStatus" class="try-on-ar-status">Use rear camera · foot + shin for pose lock · foot-only uses close-up assist</p>
 
         <div class="try-on-instructions">
           <span class="material-icons-round" style="font-size: 1.6rem; vertical-align: middle;">info</span>
-<strong>AR tip:</strong> shoe stays sharp (foot-erase blur is off). Each SKU tints the generic 3D shape from its product photo — not a licensed Adidas mesh. <br><strong>Best results:</strong> whole foot + ankle in frame, steady light, plain floor.
+<strong>AR tip:</strong> pose lock needs foot + shin in frame. Foot-only shots no longer fake a lock (that caused the tiny wrong shoe) — close-up assist places a shoe you can drag onto the foot. <br><strong>Best results:</strong> whole foot + ankle/shin, steady light, plain floor.
         </div>
         
         <div class="try-on-controls">
@@ -117,9 +117,10 @@
             <span class="material-icons-round">flip</span>
             Mirror View
           </button>
-          <button type="button" class="try-on-control-btn" id="tryOnPoseToggle">
+          <button type="button" class="try-on-control-btn" id="tryOnPoseToggle"
+                  title="Overlay the tracked heel/toe/ankle points, the derived shoe box and the raw tracking numbers">
             <span class="material-icons-round">accessibility</span>
-            Show Pose
+            Show Tracking
           </button>
           <button type="button" class="try-on-control-btn" id="tryOnFootToggle">
             <span class="material-icons-round">swap_horiz</span>
@@ -489,7 +490,7 @@
     </section>
   </div>
 
-  <script src="{{ url_for('static', filename='js/camera.js') }}?v=20260729a"></script>
+  <script src="{{ url_for('static', filename='js/camera.js') }}?v=20260820a"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}?v=20260728b"></script>
 </body>
 </html>

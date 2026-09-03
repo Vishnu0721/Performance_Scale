@@ -15,8 +15,10 @@ const AR_QUALITY = Object.freeze({
   MAX_JITTER_PX: 5,
   REACQUIRE_TARGET_MS: 500,
   POSE_HOLD_MS: 500,
-  LOST_FRAMES_BEFORE_DROP: 4,
+  LOST_FRAMES_BEFORE_DROP: 6,
   COAST_FRAMES: 6,
+  FOLLOW_ANGLE_MIN_CUTOFF: 1.8,
+  FOLLOW_ANGLE_BETA: 0.06,
   ERASE_PAD: 1.2,
   FPS_SAMPLE: 30,
   JITTER_SAMPLE: 12
@@ -92,9 +94,103 @@ assert.match(cameraJs, /updateQualityMetrics/);
 assert.match(cameraJs, /shouldRunComposite/);
 assert.match(cameraJs, /qualityStatus/);
 assert.match(cameraJs, /noteTrackingEdge/);
-assert.match(cameraJs, /AR_QUALITY\.POSE_HOLD_MS/);
+assert.match(cameraJs, /arLandmarkFollowActive/);
+assert.match(cameraJs, /filterAngleOneEuro/);
+assert.match(cameraJs, /AR_QUALITY\.COAST_FRAMES/);
+assert.match(cameraJs, /_assistBaseW/);
+assert.match(cameraJs, /manualAngle = 0/);
 assert.match(cameraJs, /AR_QUALITY\.ERASE_PAD/);
+assert.match(cameraJs, /closeup-pose/);
+assert.match(cameraJs, /arFootPxPlausible/);
+assert.match(cameraJs, /AR_SPRITE/);
+assert.match(cameraJs, /arShoeDisplayYaw/);
+assert.match(cameraJs, /AR_MASK/);
+assert.match(cameraJs, /arFootFromSegMask/);
+assert.match(cameraJs, /footPositionFromSegMask/);
 assert.match(cameraJs, /perfMode/);
+
+// Phase 2: sprite toe offset + mirror-safe angle
+const AR_SPRITE = { TOE_AXIS_DEG: 180, LEFT_FOOT_FLIP_DEG: 0, GLB_TOE_AXIS_DEG: 0 };
+function arFootAngleFromDisplayPoints(heelC, toeC) {
+  return Math.atan2(toeC.y - heelC.y, toeC.x - heelC.x) * (180 / Math.PI);
+}
+function arFootAngleFromLandmarks(heel, toe, map, containerW, mirrored) {
+  let hx = heel.x * map.dispW + map.offsetX;
+  let hy = heel.y * map.dispH + map.offsetY;
+  let tx = toe.x * map.dispW + map.offsetX;
+  let ty = toe.y * map.dispH + map.offsetY;
+  if (mirrored) { hx = containerW - hx; tx = containerW - tx; }
+  return arFootAngleFromDisplayPoints({ x: hx, y: hy }, { x: tx, y: ty });
+}
+function arShoeDisplayYaw(footAngleDeg, side, opts = {}) {
+  const spriteOffset = opts.showing3D ? AR_SPRITE.GLB_TOE_AXIS_DEG : AR_SPRITE.TOE_AXIS_DEG;
+  let yaw = footAngleDeg + spriteOffset;
+  if (side === 'left') yaw += AR_SPRITE.LEFT_FOOT_FLIP_DEG;
+  return yaw;
+}
+assert.equal(arFootAngleFromDisplayPoints({ x: 0, y: 0 }, { x: 100, y: 0 }), 0);
+assert.equal(arFootAngleFromDisplayPoints({ x: 0, y: 0 }, { x: 0, y: 100 }), 90);
+assert.equal(arShoeDisplayYaw(0, 'right'), 180);
+assert.equal(arShoeDisplayYaw(45, 'right'), 225);
+const angleMap = { dispW: 640, dispH: 360, offsetX: 0, offsetY: 0 };
+const rawAngle = arFootAngleFromLandmarks({ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }, angleMap, 640, false);
+const mirAngle = arFootAngleFromLandmarks({ x: 0.2, y: 0.5 }, { x: 0.8, y: 0.5 }, angleMap, 640, true);
+assert.equal(rawAngle, 0);
+assert.equal(mirAngle, 180);
+
+// Phase 3: synthetic elongated mask blob
+function arFootFromSegMask(segMask, overlayW, overlayH, mirrored, opts = {}) {
+  const threshold = opts.threshold ?? 0.45;
+  const minFrac = opts.minAreaFrac ?? 0.08;
+  const maxFrac = opts.maxAreaFrac ?? 0.45;
+  const step = opts.sampleStep ?? 3;
+  const minElong = opts.minElongation ?? 1.35;
+  const { w: mw, h: mh, data } = segMask;
+  const pixels = [];
+  for (let oy = 0; oy < overlayH; oy += step) {
+    const my = Math.min(mh - 1, Math.floor((oy / overlayH) * mh));
+    for (let ox = 0; ox < overlayW; ox += step) {
+      const srcX = mirrored ? (overlayW - 1 - ox) : ox;
+      const mx = Math.min(mw - 1, Math.floor((srcX / overlayW) * mw));
+      if (data[my * mw + mx] >= threshold) pixels.push({ x: ox + step * 0.5, y: oy + step * 0.5 });
+    }
+  }
+  if (!pixels.length) return null;
+  const panelArea = overlayW * overlayH;
+  const blobArea = pixels.length * step * step;
+  const areaFrac = blobArea / panelArea;
+  if (areaFrac < minFrac || areaFrac > maxFrac) return null;
+  let mx = 0; let my = 0;
+  for (const p of pixels) { mx += p.x; my += p.y; }
+  mx /= pixels.length; my /= pixels.length;
+  let minP = Infinity; let maxP = -Infinity;
+  let endA = pixels[0]; let endB = pixels[0];
+  for (const p of pixels) {
+    const proj = p.x - mx;
+    if (proj < minP) { minP = proj; endA = p; }
+    if (proj > maxP) { maxP = proj; endB = p; }
+  }
+  const footPx = maxP - minP;
+  if (footPx < overlayW * 0.14) return null;
+  const heel = endA.y < endB.y ? endA : endB;
+  const toe = endA.y < endB.y ? endB : endA;
+  return { x: heel.x, y: heel.y, shoeW: footPx * 1.1, angle: arFootAngleFromDisplayPoints(heel, toe), confidence: 0.7, maskTrack: true };
+}
+const maskW = 64; const maskH = 48; const overlayW = 640; const overlayH = 480;
+const maskData = new Float32Array(maskW * maskH);
+for (let y = 20; y < 28; y++) {
+  for (let x = 8; x < 52; x++) maskData[y * maskW + x] = 0.9;
+}
+const maskFoot = arFootFromSegMask({ w: maskW, h: maskH, data: maskData }, overlayW, overlayH, false, { sampleStep: 4 });
+assert.ok(maskFoot && maskFoot.shoeW > overlayW * 0.14, 'mask foot width');
+assert.ok(maskFoot && Number.isFinite(maskFoot.angle), 'mask foot angle');
+
+function arFootPxPlausible(footPx, panelW, minFrac = 0.14) {
+  return footPx >= panelW * minFrac;
+}
+assert.equal(arFootPxPlausible(300, 1800), true);
+assert.equal(arFootPxPlausible(200, 1800), false);
+assert.equal(arFootPxPlausible(253, 1800), true);
 
 // FPS: 30 frames over 1 second => 29 intervals => ~29 FPS from formula (n-1)*1000/dt
 const times = Array.from({ length: 30 }, (_, i) => i * (1000 / 29));
@@ -153,5 +249,17 @@ assert.ok(p.x > 0 && p.x < 640);
 assert.ok(p.y > 0 && p.y < 360);
 const raw = arLandmarkToDisplay({ x: 0.25, y: 0.5 }, map, 640, false);
 assert.ok(Math.abs((640 - raw.x) - p.x) < 1e-6);
+
+// Phase 5 dynamic follow gate — frame coast, not time coast
+function arLandmarkFollowActive(trackMode, smoothFoot, lostTrackFrames, coastFrames = 6) {
+  const landmarkFollow = trackMode === 'pose' || trackMode === 'closeup-pose' || trackMode === 'mask';
+  return landmarkFollow && !!smoothFoot && lostTrackFrames <= coastFrames;
+}
+
+assert.equal(arLandmarkFollowActive('pose', { x: 1 }, 0), true);
+assert.equal(arLandmarkFollowActive('closeup-pose', { x: 1 }, 3, 6), true);
+assert.equal(arLandmarkFollowActive('mask', { x: 1 }, 7, 6), false);
+assert.equal(arLandmarkFollowActive('closeup', { x: 1 }, 0), false);
+assert.equal(arLandmarkFollowActive('pose', null, 0), false);
 
 console.log('Phase 5 AR quality unit tests passed.');
