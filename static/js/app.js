@@ -653,7 +653,9 @@ document.addEventListener('DOMContentLoaded', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     document.getElementById('unlockModal')?.classList.remove('show');
-    document.getElementById('tryOnModal')?.classList.remove('show');
+    // The AR owner must stop MediaStream tracks and render callbacks; directly
+    // hiding the modal leaves the camera reserved and stale tracking alive.
+    window.dispatchEvent(new CustomEvent('ar-tryon-close-request'));
   }
   if (e.ctrlKey && e.key === 'Enter') document.getElementById('getRecommendations')?.click();
 });

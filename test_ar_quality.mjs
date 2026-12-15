@@ -14,11 +14,11 @@ const AR_QUALITY = Object.freeze({
   MIN_FPS: 24,
   MAX_JITTER_PX: 5,
   REACQUIRE_TARGET_MS: 500,
-  POSE_HOLD_MS: 500,
-  LOST_FRAMES_BEFORE_DROP: 6,
-  COAST_FRAMES: 6,
-  FOLLOW_ANGLE_MIN_CUTOFF: 1.8,
-  FOLLOW_ANGLE_BETA: 0.06,
+  POSE_HOLD_MS: 250,
+  LOST_FRAMES_BEFORE_DROP: 18,
+  COAST_FRAMES: 18,
+  FOLLOW_ANGLE_MIN_CUTOFF: 3.2,
+  FOLLOW_ANGLE_BETA: 0.14,
   ERASE_PAD: 1.2,
   FPS_SAMPLE: 30,
   JITTER_SAMPLE: 12
@@ -54,11 +54,14 @@ function arComputeJitterPx(points) {
 function arQualityPassed(metrics) {
   if (!metrics) return false;
   return (
+    (metrics.state === 'locked' || metrics.state === 'coasting') &&
     metrics.fps >= AR_QUALITY.MIN_FPS &&
     metrics.jitterPx <= AR_QUALITY.MAX_JITTER_PX &&
+    metrics.detectHz >= 8 &&
+    (metrics.detectionLatencyMs == null || metrics.detectionLatencyMs <= 120) &&
     (metrics.lastReacquireMs == null || metrics.lastReacquireMs <= AR_QUALITY.REACQUIRE_TARGET_MS * 1.5) &&
-    !!metrics.compositeActive &&
-    !!metrics.glbActive
+    Number.isFinite(metrics.confidence) &&
+    metrics.confidence >= 0.42
   );
 }
 
@@ -108,6 +111,26 @@ assert.match(cameraJs, /AR_MASK/);
 assert.match(cameraJs, /arFootFromSegMask/);
 assert.match(cameraJs, /footPositionFromSegMask/);
 assert.match(cameraJs, /perfMode/);
+assert.match(cameraJs, /normalizeShoeCutout/);
+assert.match(cameraJs, /detectSpriteToeAxisDeg/);
+assert.match(cameraJs, /estimateCrownY/);
+assert.match(cameraJs, /postureOkForHeight/);
+assert.match(cameraJs, /HEIGHT_CAL_FACTOR_KEY/);
+assert.match(cameraJs, /_footVel/);
+assert.match(cameraJs, /scaleX\(-1\)/);
+assert.match(cameraJs, /modelComplexity:\s*1/);
+assert.match(cameraJs, /MIN_FOOT_PX_FRAC:\s*0\.12/);
+assert.match(cameraJs, /FOLLOW_ANGLE_MIN_CUTOFF:\s*3\.2/);
+assert.match(cameraJs, /estimateSoleY/);
+assert.match(cameraJs, /transitionTrackingState/);
+assert.match(cameraJs, /confidenceScore/);
+assert.match(cameraJs, /runPoseFlowStep/);
+assert.match(cameraJs, /displayToMask/);
+assert.match(cameraJs, /detectionLatencyMs/);
+assert.match(cameraJs, /detectSpriteHeelAnchor/);
+assert.match(cameraJs, /disposePoseInference/);
+assert.doesNotMatch(cameraJs, /worldLen \* 900/);
+assert.doesNotMatch(cameraJs, /heightCm \* 0\.75 \+ worldCm/);
 
 // Phase 2: sprite toe offset + mirror-safe angle
 const AR_SPRITE = { TOE_AXIS_DEG: 0, LEFT_FOOT_FLIP_DEG: 0, GLB_TOE_AXIS_DEG: 0 };
@@ -123,7 +146,9 @@ function arFootAngleFromLandmarks(heel, toe, map, containerW, mirrored) {
   return arFootAngleFromDisplayPoints({ x: hx, y: hy }, { x: tx, y: ty });
 }
 function arShoeDisplayYaw(footAngleDeg, side, opts = {}) {
-  const spriteOffset = opts.showing3D ? AR_SPRITE.GLB_TOE_AXIS_DEG : AR_SPRITE.TOE_AXIS_DEG;
+  const spriteOffset = opts.showing3D
+    ? AR_SPRITE.GLB_TOE_AXIS_DEG
+    : (opts.spriteToeAxisDeg != null ? opts.spriteToeAxisDeg : AR_SPRITE.TOE_AXIS_DEG);
   let yaw = footAngleDeg + spriteOffset;
   if (side === 'left') yaw += AR_SPRITE.LEFT_FOOT_FLIP_DEG;
   return yaw;
@@ -186,12 +211,12 @@ const maskFoot = arFootFromSegMask({ w: maskW, h: maskH, data: maskData }, overl
 assert.ok(maskFoot && maskFoot.shoeW > overlayW * 0.14, 'mask foot width');
 assert.ok(maskFoot && Number.isFinite(maskFoot.angle), 'mask foot angle');
 
-function arFootPxPlausible(footPx, panelW, minFrac = 0.14) {
+function arFootPxPlausible(footPx, panelW, minFrac = 0.12) {
   return footPx >= panelW * minFrac;
 }
 assert.equal(arFootPxPlausible(300, 1800), true);
 assert.equal(arFootPxPlausible(200, 1800), false);
-assert.equal(arFootPxPlausible(253, 1800), true);
+assert.equal(arFootPxPlausible(216, 1800), true);
 
 // FPS: 30 frames over 1 second => 29 intervals => ~29 FPS from formula (n-1)*1000/dt
 const times = Array.from({ length: 30 }, (_, i) => i * (1000 / 29));
@@ -214,6 +239,9 @@ assert.ok(arComputeJitterPx(mild) <= 5);
 assert.equal(
   arQualityPassed({
     fps: 30,
+    detectHz: 15,
+    state: 'locked',
+    confidence: 0.8,
     jitterPx: 2,
     lastReacquireMs: 400,
     compositeActive: true,
@@ -224,6 +252,9 @@ assert.equal(
 assert.equal(
   arQualityPassed({
     fps: 18,
+    detectHz: 15,
+    state: 'locked',
+    confidence: 0.8,
     jitterPx: 2,
     lastReacquireMs: 400,
     compositeActive: true,
@@ -234,6 +265,9 @@ assert.equal(
 assert.equal(
   arQualityPassed({
     fps: 30,
+    detectHz: 15,
+    state: 'locked',
+    confidence: 0.8,
     jitterPx: 8,
     lastReacquireMs: 400,
     compositeActive: true,
@@ -258,9 +292,15 @@ function arLandmarkFollowActive(trackMode, smoothFoot, lostTrackFrames, coastFra
 }
 
 assert.equal(arLandmarkFollowActive('pose', { x: 1 }, 0), true);
-assert.equal(arLandmarkFollowActive('closeup-pose', { x: 1 }, 3, 6), true);
-assert.equal(arLandmarkFollowActive('mask', { x: 1 }, 7, 6), false);
+assert.equal(arLandmarkFollowActive('closeup-pose', { x: 1 }, 3, 18), true);
+assert.equal(arLandmarkFollowActive('mask', { x: 1 }, 19, 18), false);
 assert.equal(arLandmarkFollowActive('closeup', { x: 1 }, 0), false);
 assert.equal(arLandmarkFollowActive('pose', null, 0), false);
+
+assert.match(cameraJs, /GUIDE_SHOW_DELAY_MS/);
+assert.match(cameraJs, /LOCKED_MIN_FOOT_PX_FRAC/);
+assert.match(cameraJs, /_lockHoldSide/);
+assert.match(cameraJs, /softMiss/);
+assert.match(cameraJs, /COAST_FRAMES:\s*18/);
 
 console.log('Phase 5 AR quality unit tests passed.');

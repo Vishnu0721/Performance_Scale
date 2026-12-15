@@ -1765,7 +1765,7 @@
       min-height: min(62vh, 640px);
       border-radius: var(--radius-lg);
       overflow: hidden;
-      background: var(--bg-secondary);
+      background: #1a1a1a;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1778,6 +1778,8 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
+      z-index: 1;
+      background: #111;
       transform: scaleX(-1);
     }
 

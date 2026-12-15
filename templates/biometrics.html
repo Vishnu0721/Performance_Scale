@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@700;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20260909a">
 </head>
 <body data-page="biometrics">
   <div class="theme-toggle-container">
@@ -60,7 +60,7 @@
         <span class="material-icons-round">straighten</span>
         <h2>Height — Camera Scan</h2>
       </div>
-      <p class="bio-card-desc">Stand so your <strong>full body nearly fills the frame</strong> — head near top, feet near bottom, at a steady distance. For guaranteed accuracy, type your exact height below to calibrate.</p>
+      <p class="bio-card-desc">Stand upright so your <strong>full body nearly fills the frame</strong> — head near top, feet near bottom, shoulders square to the camera. For guaranteed accuracy, type your exact height below to calibrate.</p>
 
       <div class="bio-camera-frame">
         <video id="heightCameraVideo" autoplay playsinline muted></video>
@@ -158,6 +158,6 @@
     </div>
   </div>
 
-  <script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/camera.js') }}?v=20260909c"></script>
 </body>
 </html>

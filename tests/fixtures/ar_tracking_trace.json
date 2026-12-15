@@ -1,0 +1,18 @@
+{
+  "name": "lock-brief-dropout-reacquire",
+  "config": {
+    "acquireMs": 150,
+    "coastMs": 250,
+    "maxCoastFrames": 18,
+    "minAcquireConfidence": 0.58,
+    "minRetainConfidence": 0.42
+  },
+  "events": [
+    { "at": 0, "type": "OBSERVATION", "confidence": 0.78, "side": "right", "expect": "candidate" },
+    { "at": 100, "type": "OBSERVATION", "confidence": 0.8, "side": "right", "expect": "candidate" },
+    { "at": 160, "type": "OBSERVATION", "confidence": 0.76, "side": "right", "expect": "locked" },
+    { "at": 220, "type": "MISS", "expect": "coasting" },
+    { "at": 260, "type": "OBSERVATION", "confidence": 0.5, "side": "right", "expect": "locked" },
+    { "at": 600, "type": "MISS", "expect": "lost" }
+  ]
+}
